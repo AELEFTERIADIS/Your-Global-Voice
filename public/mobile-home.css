@@ -1,11 +1,11 @@
 .mobile-home{display:none}
 @media(max-width:47.999rem){
- body:has(.mobile-home){background:#fff8ed;color:#061440}
+ body:has(.mobile-home){background:#fff8ed;color:#061440;-webkit-text-size-adjust:100%;text-size-adjust:100%}
  body:has(.mobile-home) .site-header{background:#fff8ed;border:0;color:#061440}
  body:has(.mobile-home) .header-inner{position:relative;display:flex;flex-wrap:nowrap;align-items:center;gap:1.5vw;width:100%;padding:2vw 3vw 0;min-height:25vw}
  body:has(.mobile-home) .desktop-header-column{display:none}
  body:has(.mobile-home) .header-brand{display:flex;align-items:center;gap:1.4vw;flex:1;min-width:0}
- body:has(.mobile-home) .header-logo{width:23vw;height:auto;object-fit:contain;flex:none;clip-path:none;transform:none}
+ body:has(.mobile-home) .header-logo{width:23vw;height:auto;object-fit:contain;flex:none;clip-path:ellipse(49.3% 48.2% at 49.76% 49.12%);transform:none}
  body:has(.mobile-home) .wordmark{display:block;min-width:0;min-height:0;padding:3vw 0 3vw 2vw;border-left:1px solid #c59438;color:#061440;font:700 4.85vw/1.1 Georgia,serif;text-transform:uppercase}
  body:has(.mobile-home) .wordmark .desktop-brand-name{display:block;font:inherit;letter-spacing:0;margin:0;text-transform:uppercase;white-space:nowrap}
  body:has(.mobile-home) .wordmark .desktop-brand-caption{display:flex;align-items:center;justify-content:center;gap:1.2vw;font:400 2.5vw/1.4 Georgia,serif;letter-spacing:0;margin-top:1vw;white-space:nowrap}
@@ -22,7 +22,7 @@
  .mobile-home *{box-sizing:border-box}
  .mobile-home h1,.mobile-home h2{font-family:Georgia,'Times New Roman',serif;color:#061440;letter-spacing:0}
  .mobile-home-wave{display:block;width:100%;height:6.5cqw}
- .mobile-home-hero{position:relative;text-align:center;background:#fff8ed}
+ .mobile-home-hero{position:relative;text-align:center;background:#fff8ed;margin-top:-1.4cqw}
  .mobile-home-scene{position:relative;min-height:68.1035cqw;background:#fff8ed}
  .mobile-home-wave-bottom{position:absolute;bottom:0;left:0;width:100%;height:4.9569cqw;display:block;pointer-events:none}
  .mobile-home-scene-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -34,11 +34,11 @@
  .mobile-home-donate{position:absolute;top:58.513cqw;left:50.161%;transform:translate(-50%,-50%);width:max-content;max-width:90%;height:auto;padding:.7cqw 1.4cqw;display:flex;align-items:center;justify-content:center;gap:.7cqw;border:1px solid #ffd76a;border-radius:8cqw;background:#b91c2c;box-shadow:0 2px 3px #47371f88;color:#ffd76a;text-decoration:none;font:700 4.4cqw/1 Georgia,serif;white-space:nowrap}
  .mobile-home-donate::after{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
  .mobile-home-donate svg{width:5cqw;height:5cqw;flex:none}
- .mobile-home-causes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.8cqw;padding:1.8cqw 3.4cqw 0}
+ .mobile-home-causes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.8cqw;padding:3.2cqw 3.4cqw 0}
  .mobile-home-cause{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.6cqw;min-width:0;min-height:calc(19.05cqw + 2px);padding:1cqw .4cqw;border:1px solid currentColor;border-radius:2.6cqw;text-align:center;text-decoration:none;background:var(--tint);color:var(--cause)}
  .mobile-home-purple{--tint:#f3eafa;--cause:#7906c2}.mobile-home-red{--tint:#fff0ed;--cause:#e01524}.mobile-home-brown{--tint:#fcf3e5;--cause:#935321}.mobile-home-green{--tint:#f2f7e9;--cause:#158126}
  .mobile-home-cause svg{width:7cqw;height:7cqw;flex:none;transform:scale(1.12);transform-origin:center}
- .mobile-home-cause span{font:700 3.15cqw/1 Georgia,serif;color:#061440;overflow-wrap:anywhere;hyphens:manual;text-wrap:balance}
+ .mobile-home-cause span{font:700 2.85vw/1.1 Georgia,serif;color:#061440;overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:balance}
  .mobile-home-projects{text-align:center;padding:4.2cqw 0 .8cqw}
  .mobile-home-projects a{display:inline-flex;align-items:center;justify-content:center;gap:2.6cqw;width:46%;height:calc(8cqw + 2px);min-height:8cqw;padding:1cqw 2cqw;border:1px solid #d7b56d;border-radius:8cqw;background:#102b49;color:#fff;text-decoration:none;font:700 4.5cqw/1.1 Georgia,serif;box-shadow:none}
  .mobile-home-projects a span{font:bold 6cqw/1 Arial,sans-serif}

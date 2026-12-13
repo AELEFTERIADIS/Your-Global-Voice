@@ -16,7 +16,9 @@ test('mobile home visual overrides are restricted to phones',async()=>{
  const css=await readFile(new URL('../public/mobile-home.css',import.meta.url),'utf8');
  assert.match(css,/^\.mobile-home\{display:none\}\n@media\(max-width:47\.999rem\)/);
  assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
- assert.match(css,/clip-path:none;transform:none/);
+ assert.match(css,/clip-path:ellipse\(49\.3% 48\.2% at 49\.76% 49\.12%\);transform:none/);
+ assert.match(css,/-webkit-text-size-adjust:100%/);
+ assert.match(css,/overflow-wrap:normal;word-break:normal;hyphens:none/);
 });
 test('the mobile reference URL serves the exact newly approved artwork',async t=>{
  const {createPreviewServer}=await import('../scripts/server.mjs');
