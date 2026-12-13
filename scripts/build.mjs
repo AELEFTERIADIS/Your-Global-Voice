@@ -106,7 +106,7 @@ for (const [path, title, file] of outputPages) {
   ${path==='/purposes'?'<link rel="stylesheet" href="desktop-causes.css">':''}<link rel="stylesheet" href="desktop-home.css"><link rel="stylesheet" href="desktop-header.css">
   <script src="desktop-header.js" defer></script>${getInvolved?'<link rel="stylesheet" href="get-involved-desktop.css"><script src="get-involved-expansion.js" defer></script>':''}${path==='/'?'\n  <link rel="stylesheet" href="mobile-home.css">\n  <script src="mobile-home.js" defer></script>\n  <link rel="stylesheet" href="home-sidebar-refinement.css">\n  <link rel="stylesheet" href="home-frame.css">':''}
 </head>
-<body>
+<body${path==='/'?' class="mobile-home-page"':''}>
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header"><div class="header-inner"><div class="desktop-header-column"><button type="button" class="desktop-sidebar-toggle" aria-label="Toggle sidebar" aria-controls="desktop-quick-links" aria-expanded="${path==='/'?'true':'false'}"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3 6h22M3 14h22M3 22h22"/></svg></button></div>
     <div class="header-brand"><img class="header-logo" src="603250A8-B1C4-4533-848C-4028A6E0AD49.png" alt="Your Global Voice official logo" width="1254" height="1254"><a class="wordmark" href="/"><span class="desktop-brand-name">Your Global Voice</span><span class="desktop-brand-caption">A NONPROFIT ORGANIZATION</span></a></div>
