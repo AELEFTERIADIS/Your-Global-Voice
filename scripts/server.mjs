@@ -7,6 +7,10 @@ import { resolve } from 'node:path';
 
 // Explicit public routes prevent exposing source files, secrets, or arbitrary paths.
 const routes = new Map([
+ ['/mobile-home-button-background.png',['../public/mobile-home-button-background.png','image/png']],
+ ['/mobile-home.css',['../public/mobile-home.css','text/css; charset=utf-8']],
+ ['/mobile-home.js',['../public/mobile-home.js','text/javascript; charset=utf-8']],
+ ['/'+encodeURIComponent('Your Global Voice_ A Voice for All.png'),['../public/Your Global Voice_ A Voice for All.png','image/png']],
  ['/donate-corporate.js',['../public/donate-corporate.js','text/javascript; charset=utf-8']],
  ['/donate-inkind.js',['../public/donate-inkind.js','text/javascript; charset=utf-8']],
  ['/donate-bank.css',['../public/donate-bank.css','text/css; charset=utf-8']],
