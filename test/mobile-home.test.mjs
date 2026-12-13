@@ -9,6 +9,7 @@ test('mobile home keeps approved extracted artwork, functional cause/action link
  assert.match(html,/id="mobile-scene-clean-controls"/);
  assert.equal((html.match(/class="mobile-home-cause /g)||[]).length,4);
  assert.match(html,/id="mobile-home-language"/);
+ for (const match of html.matchAll(/class="mobile-home-cause [^"]+"[^>]*>[\s\S]*?<span>([\s\S]*?)<\/span>/g)) assert.doesNotMatch(match[1], /<br>/);
  for(const name of ['Facebook','Instagram','X','TikTok'])assert.ok(html.includes(`${name} — official profile link not configured`));
  assert.doesNotMatch(html,/<iframe|<form/);
 });

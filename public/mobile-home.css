@@ -35,10 +35,10 @@
  .mobile-home-donate::after{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
  .mobile-home-donate svg{width:5cqw;height:5cqw;flex:none}
  .mobile-home-causes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.8cqw;padding:3.2cqw 3.4cqw 0}
- .mobile-home-cause{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.6cqw;min-width:0;min-height:calc(19.05cqw + 2px);padding:1cqw .4cqw;border:1px solid currentColor;border-radius:2.6cqw;text-align:center;text-decoration:none;background:var(--tint);color:var(--cause)}
+ .mobile-home-cause{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.6cqw;min-width:0;min-height:calc(19.05cqw + 2px);padding:1cqw 1.4cqw;container-type:inline-size;border:1px solid currentColor;border-radius:2.6cqw;text-align:center;text-decoration:none;background:var(--tint);color:var(--cause)}
  .mobile-home-purple{--tint:#f3eafa;--cause:#7906c2}.mobile-home-red{--tint:#fff0ed;--cause:#e01524}.mobile-home-brown{--tint:#fcf3e5;--cause:#935321}.mobile-home-green{--tint:#f2f7e9;--cause:#158126}
- .mobile-home-cause svg{width:7cqw;height:7cqw;flex:none;transform:scale(1.12);transform-origin:center}
- .mobile-home-cause span{font:700 2.85vw/1.1 Georgia,serif;color:#061440;overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:balance}
+ .mobile-home-cause svg{width:7vw;height:7vw;flex:none;transform:scale(1.12);transform-origin:center}
+ .mobile-home-cause span{width:100%;font:700 2.28vw/1.1 Georgia,serif;font-size:12.25cqw;color:#061440;overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:balance}
  .mobile-home-projects{text-align:center;padding:4.2cqw 0 .8cqw}
  .mobile-home-projects a{display:inline-flex;align-items:center;justify-content:center;gap:2.6cqw;width:46%;height:calc(8cqw + 2px);min-height:8cqw;padding:1cqw 2cqw;border:1px solid #d7b56d;border-radius:8cqw;background:#102b49;color:#fff;text-decoration:none;font:700 4.5cqw/1.1 Georgia,serif;box-shadow:none}
  .mobile-home-projects a span{font:bold 6cqw/1 Arial,sans-serif}
