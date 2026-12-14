@@ -14,6 +14,9 @@ test('mobile donation template preserves registered causes, functional controls,
  assert.match(html,/Online checkout is temporarily unavailable/);
  assert.match(html,/<button class="md-donate"[^>]*disabled/);
  assert.match(html,/501\(c\)\(3\)/);
+ const tax=html.match(/<p class="md-tax">([\s\S]*?)<\/p>/)[1];
+ assert.equal(tax.replace(/<[^>]+>/g,''),'Your Global Voice, Inc. is a 501(c)(3) tax-exempt nonprofit organization, and donations are tax-deductible to the extent permitted by law.');
+ assert.equal((tax.match(/class="md-tax-line"/g)||[]).length,2);
  assert.doesNotMatch(html,/<iframe|Your Global Voice Donation Page\.png|battery|5:44|type="password"|name="card-number"/);
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size);
 });

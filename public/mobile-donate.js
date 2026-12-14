@@ -54,6 +54,12 @@
   }
   for(const select of root.querySelectorAll('.md-select select')){select.style.removeProperty('font-size');const cs=getComputedStyle(select),available=select.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),width=widthOf(select.selectedOptions[0]?.textContent||'',select);if(width>available)select.style.fontSize=parseFloat(cs.fontSize)*available/width+'px';}
   const text=root.querySelector('.md-donate>span'),button=text.parentElement; text.style.removeProperty('font-size');const cs=getComputedStyle(button),available=button.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-button.querySelector('svg').getBoundingClientRect().width-parseFloat(cs.columnGap),measured=widthOf(text.textContent,text);if(measured>available)text.style.fontSize=parseFloat(getComputedStyle(text).fontSize)*available/measured+'px';
+  // Fit the two approved tax-statement lines together using actual loaded glyphs.
+  const tax=root.querySelector('.md-tax');tax.style.removeProperty('--md-tax-scale');
+  const taxStyle=getComputedStyle(tax),availableTax=tax.clientWidth-parseFloat(taxStyle.paddingLeft)-parseFloat(taxStyle.paddingRight)-1;
+  let taxScale=1;
+  for(const line of tax.querySelectorAll('.md-tax-line')){const measured=widthOf(line.textContent,tax);if(measured>0)taxScale=Math.min(taxScale,availableTax/measured);}
+  tax.style.setProperty('--md-tax-scale',String(Math.max(0,Math.min(1,taxScale))));
   probe.remove();
  };
  const schedule=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(fit);}};
