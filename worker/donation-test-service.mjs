@@ -132,3 +132,38 @@ export async function captureTestPayPal(env, donationId, send = fetch) {
  return reconcileTestDonation(env,donationId,send);
 }
 
+
+// Readiness only: authenticates against providers without creating orders, Sessions,
+// payments, or D1 rows. Never returns credentials, tokens or raw provider responses.
+export async function checkTestProviderCredentials(env, send = fetch) {
+ if(env.DONATION_TEST_MODE!=='true')throw new Error('Sandbox mode is required.');
+ const result=(state,extra={})=>({state,...extra,checkoutCreationVerified:false});
+ const stripeCheck=async()=>{
+  if(!env.TEST_STRIPE_SECRET_KEY)return result('not_configured');
+  if(!/^(sk|rk)_test_\S+$/.test(env.TEST_STRIPE_SECRET_KEY))return result('test_key_required');
+  let response;
+  try {response=await send('https://api.stripe.com/v1/balance',{headers:{Authorization:'Bearer '+env.TEST_STRIPE_SECRET_KEY,'Stripe-Version':'2024-06-20'},signal:AbortSignal.timeout(10000)});}
+  catch {return result('transport_error');}
+  if(!response.ok)return result(response.status===401?'credentials_rejected':response.status===403?'permission_denied':response.status===429?'rate_limited':'provider_error',{httpStatus:response.status});
+  try {
+   const balance=await response.json();
+   if(balance.object!=='balance'||balance.livemode!==false)return result('unexpected_mode_or_response');
+   let accountId;
+   try {
+    const accountResponse=await send('https://api.stripe.com/v1/account',{headers:{Authorization:'Bearer '+env.TEST_STRIPE_SECRET_KEY,'Stripe-Version':'2024-06-20'},signal:AbortSignal.timeout(10000)});
+    if(accountResponse.ok){const account=await accountResponse.json();if(/^acct_[a-zA-Z0-9]+$/.test(account.id||''))accountId=account.id;}
+   } catch { /* Key authentication is still verified; identity remains unverified. */ }
+   return result('authenticated',{testModeVerified:true,accountIdentityVerified:!!accountId,...(accountId?{accountId}:{})});
+  } catch {return result('invalid_response');}
+ };
+ const paypalCheck=async()=>{
+  if(!env.TEST_PAYPAL_CLIENT_ID||!env.TEST_PAYPAL_CLIENT_SECRET)return result('not_configured');
+  try {await paypalToken(env,send);return result('authenticated',{sandboxEndpointVerified:true});}
+  catch(error){
+   const status=error instanceof PayPalSandboxError?error.diagnostic?.status:null;
+   return result(status===401?'credentials_rejected':status===403?'permission_denied':status===429?'rate_limited':status?'provider_error':error instanceof PayPalSandboxError&&error.diagnostic?.reason==='invalid_response'?'invalid_response':'transport_error',status?{httpStatus:status}:{});
+  }
+ };
+ const [stripeResult,paypalResult]=await Promise.all([stripeCheck(),paypalCheck()]);
+ return {stripe:stripeResult,paypal:paypalResult};
+}
