@@ -92,10 +92,17 @@ webhook for YOUR account (not connected accounts). URL:
 
 https://ygvoice-donations-test.andyelft.workers.dev/test/stripe/webhook
 
-Set the destination API version to **2024-06-20**, matching the pinned API adapter.
-If the Dashboard will not offer that version, stop and report that limitation;
-do not select another version and assume the invoice fields match. The handler
-rejects other versions rather than silently lose recurring payment evidence.
+Use the offered **2026-09-30.endive** version for a v1 snapshot webhook destination
+(not a thin/v2 notification destination). The Worker accepts signed snapshots for
+that exact version and the original 2024-06-20 version. It reads only the stable
+event envelope and object ID, then retrieves the actual Session, invoice, subscription,
+PaymentIntent and Charge using an explicit Stripe-Version: 2024-06-20 REST header.
+It does NOT read version-dependent invoice/payment fields from the webhook snapshot.
+REST API and webhook destination versions are deliberately independent; no global
+Stripe account API-version change or database migration is required for this fix.
+Unknown snapshot versions, live-mode events and wrong account contexts still fail
+closed. A direct provider failure under the pinned REST version remains retryable
+and must be investigated rather than treating an unverified invoice as paid.
 
 Select only these implemented events:
 - checkout.session.completed

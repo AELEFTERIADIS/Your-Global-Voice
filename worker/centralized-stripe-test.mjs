@@ -2,7 +2,9 @@
 import {createPendingDonation,attachCheckoutReference} from './donation-ledger.mjs';
 import {resolveTestDesignation,testDonationDesignations} from './donation-test-designations.mjs';
 import {inspectDonationConstraints,inspectCentralizedStripeConstraints} from './donation-schema-contract.mjs';
+// REST object schema is independent of the webhook destination's snapshot version.
 export const STRIPE_API_VERSION='2024-06-20';
+export const STRIPE_WEBHOOK_API_VERSIONS=Object.freeze([STRIPE_API_VERSION,'2026-09-30.endive']);
 export const STRIPE_TEST_EVENTS=Object.freeze(['checkout.session.completed','checkout.session.async_payment_succeeded','checkout.session.async_payment_failed','checkout.session.expired','invoice.paid','invoice.payment_failed','customer.subscription.updated','customer.subscription.deleted','charge.refunded','charge.dispute.created','charge.dispute.closed']);
 class UnrelatedStripeObject extends Error {}
 export class StripeWebhookRejection extends Error {}
@@ -153,7 +155,7 @@ export async function centralStripeWebhook(request,env,send=fetch){
  while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();throw Error('Webhook body too large.');}chunks.push(value);}
  bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
  try{await verifyStripeSignature(bytes,request.headers.get('Stripe-Signature'),env.TEST_STRIPE_WEBHOOK_SECRET);}catch{throw new StripeWebhookRejection('Invalid sandbox webhook signature.');}
- let event;try{event=JSON.parse(new TextDecoder().decode(bytes));}catch{throw new StripeWebhookRejection('Invalid webhook JSON.');}if(!/^evt_[a-zA-Z0-9]+$/.test(event.id||'')||event.livemode!==false||event.api_version!==STRIPE_API_VERSION||!Number.isSafeInteger(event.created)||event.account)throw new StripeWebhookRejection('Wrong webhook environment, API version or account context.');
+ let event;try{event=JSON.parse(new TextDecoder().decode(bytes));}catch{throw new StripeWebhookRejection('Invalid webhook JSON.');}if(!/^evt_[a-zA-Z0-9]+$/.test(event.id||'')||event.livemode!==false||!STRIPE_WEBHOOK_API_VERSIONS.includes(event.api_version)||!Number.isSafeInteger(event.created)||event.account)throw new StripeWebhookRejection('Wrong webhook environment, API version or account context.');
  await verifyStripeTestAccount(env,send);
  if(!STRIPE_TEST_EVENTS.includes(event.type))return {ignored:true};
  if(await stmt(env,"SELECT id FROM donation_events WHERE provider='stripe' AND provider_event_id=?",event.id).first())return {duplicate:true};
