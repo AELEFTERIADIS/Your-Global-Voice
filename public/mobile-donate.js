@@ -26,7 +26,18 @@
   root.querySelector('#md-summary-frequency').textContent=frequency==='monthly'?'Monthly':'One-Time';root.querySelector('#md-summary-method').textContent=methodNames[method];
   root.querySelectorAll('.md-choice,.md-method').forEach(el=>el.classList.toggle('is-selected',el.querySelector('input').checked));
  }
- function selectPurpose(projectId){project.replaceChildren(new Option('Select a project or area of support',''));const cause=data.find(c=>c.id===purpose.value);const hasOptions=!!cause?.projects.length;root.querySelector('.md-project-group').hidden=!hasOptions;project.disabled=!hasOptions;if(hasOptions){project.add(new Option('General Support — '+cause.name,cause.id));cause.projects.forEach(p=>project.add(new Option(p.name,p.id)));if([...project.options].some(o=>o.value===projectId))project.value=projectId;}update();}
+ function selectPurpose(projectId){
+  project.replaceChildren();
+  const cause=data.find(c=>c.id===purpose.value);
+  root.querySelector('.md-project-group').hidden=!cause;project.disabled=!cause;
+  if(cause){
+   const generalNames={'human-rights-dignity':'General Human Rights & Dignity Support','humanitarian-assistance':'General Humanitarian Assistance Support','animal-welfare':'General Animal Welfare Support','environmental-conservation':'General Environmental Protection Support'};
+   project.add(new Option(generalNames[cause.id],cause.id));
+   cause.projects.forEach(p=>project.add(new Option(p.name,p.id)));
+   if([...project.options].some(o=>o.value===projectId))project.value=projectId;
+  }
+  update();
+ }
  purpose.addEventListener('change',()=>selectPurpose());root.addEventListener('change',update);custom.addEventListener('input',update);
  const params=new URLSearchParams(location.search),requested=params.get('project')||params.get('designation')||params.get('designationId'),cause=data.find(c=>c.id===params.get('cause')||c.id===requested||c.projects.some(p=>p.id===requested));if(cause)purpose.value=cause.id;selectPurpose(requested);
  // Online checkout is intentionally unavailable until provider integration is verified.
