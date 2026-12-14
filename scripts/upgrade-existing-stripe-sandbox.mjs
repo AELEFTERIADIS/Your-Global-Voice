@@ -5,7 +5,7 @@ import{safeReadinessReport}from'./check-existing-donation-readiness.mjs';
 import{inspectDonationConstraints,inspectCentralizedStripeConstraints}from'../worker/donation-schema-contract.mjs';
 import{donationRegistry}from'../worker/donation-registry.mjs';
 const origin='https://ygvoice-donations-test.andyelft.workers.dev',root=resolve(import.meta.dirname,'..'),config=resolve(root,'worker/wrangler.ledger-test.toml');
-const account='acct_1UPjs09zTn6gsqhi',database='ygvoice-donations-test';
+const account='acct_1UPjs98UB0tJCYmG',database='ygvoice-donations-test';
 try{
  const args=process.argv.slice(2);if(args.length!==3||args[0]!=='--account-confirmed'||args[1]!==account||args[2]!=='--exposed-key-revoked-and-replaced')throw Error('Stop: independently confirm the sandbox account, revoke the exposed key and replace the EXISTING test Worker secret first. Then use --account-confirmed '+account+' --exposed-key-revoked-and-replaced.');
  const cfg=await readFile(config,'utf8');if(!cfg.includes('name = "ygvoice-donations-test"')||!cfg.includes('database_id = "32afbb53-9d54-45be-9a70-64c7d5832a9d"')||!cfg.includes('STRIPE_CENTRALIZED_TEST_ENABLED = "false"')||!cfg.includes('STRIPE_EXPECTED_ACCOUNT_ID = "'+account+'"'))throw Error('Unexpected test configuration.');

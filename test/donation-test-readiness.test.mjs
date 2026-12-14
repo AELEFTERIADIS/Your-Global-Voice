@@ -44,3 +44,11 @@ test('operator preflight refuses split deployments, wrong database, additional b
  assert.throws(()=>validateExistingVersion({id:versionId,resources:{bindings:bindings.map(b=>b.name==='DONATION_DB'?{...b,id:'other-db'}:b)}},versionId));
  assert.throws(()=>validateSchema([]));
 });
+
+test('replacement-key verification requires actual authentication and the independently confirmed sandbox account',async()=>{
+ const {verifyExpectedStripeAccount}=await import('../scripts/check-existing-donation-readiness.mjs');
+ const expected='acct_1UPjs98UB0tJCYmG';
+ const report={providers:{stripe:{state:'authenticated',testModeVerified:true,accountIdentityVerified:true,accountId:expected}}};
+ assert.deepEqual(verifyExpectedStripeAccount(report,expected),{expectedStripeAccount:expected,verified:true});
+ for(const change of [{accountId:'acct_1UPjs09zTn6gsqhi'},{state:'credentials_rejected'},{testModeVerified:false},{accountIdentityVerified:false}])assert.throws(()=>verifyExpectedStripeAccount({providers:{stripe:{...report.providers.stripe,...change,expectedAccountMatched:true}}},expected));
+});

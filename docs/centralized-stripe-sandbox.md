@@ -22,8 +22,8 @@ means it worked, not that it is safe. In the intended Stripe SANDBOX:
 1. Revoke the exposed test key (do not merely create another key while leaving it active).
 2. Create a replacement sandbox secret and store it ONLY in encrypted
    TEST_STRIPE_SECRET_KEY on the EXISTING ygvoice-donations-test Worker.
-3. Independently verify the intended sandbox account ID. Reported readiness ID is
-   acct_1UPjs09zTn6gsqhi; it has not yet been independently confirmed by the organization.
+3. Independently verify the intended sandbox account ID. The organization independently confirmed the intended ID as
+   acct_1UPjs98UB0tJCYmG. The replacement credential must still return that ID.
 4. Do not restore/reuse a rollback version containing the exposed secret. Do not
    modify live Stripe keys, PayPal credentials or the production contact Worker.
 
@@ -31,6 +31,21 @@ No provider payment testing is performed by the implementation in this environme
 No secret values were supplied to this session, requested or stored in source.
 If a key was exposed in another file/history/service, remove that exposure and
 review Stripe request logs; do not paste the key here for identification.
+
+## Read-only replacement-key verification before upgrading
+
+After updating this development branch in the existing authenticated Mac checkout:
+
+```bash
+node scripts/check-existing-donation-readiness.mjs --expect-stripe-account acct_1UPjs98UB0tJCYmG
+```
+
+Proceed only if the sanitized output includes `credentialVerification.verified=true`.
+A valid key for the previously reported acct_1UPjs09zTn6gsqhi account is rejected.
+This command calls only the existing readiness route: no deployment, migration,
+Checkout Session or payment is created. The replacement remains unverified until
+this remote check succeeds. An old deployed expectedAccountMatched field is not
+trusted: the operator independently checks the actual returned account ID.
 
 ## Upgrade from an authenticated Mac, only after the above
 
@@ -41,7 +56,7 @@ Use development branch feature/centralized-stripe-sandbox in a separate worktree
 git fetch origin feature/centralized-stripe-sandbox
 git worktree add ../ygvoice-stripe-sandbox origin/feature/centralized-stripe-sandbox
 cd ../ygvoice-stripe-sandbox
-node scripts/upgrade-existing-stripe-sandbox.mjs --account-confirmed acct_1UPjs09zTn6gsqhi --exposed-key-revoked-and-replaced
+node scripts/upgrade-existing-stripe-sandbox.mjs --account-confirmed acct_1UPjs98UB0tJCYmG --exposed-key-revoked-and-replaced
 ```
 
 Do NOT supply those confirmation flags until both actions are actually complete.
