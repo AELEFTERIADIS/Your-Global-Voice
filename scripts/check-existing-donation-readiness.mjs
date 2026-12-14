@@ -12,7 +12,7 @@ export function safeReadinessReport(value){
   const p=value.providers?.[name];if(!p||!states.has(p.state)||p.checkoutCreationVerified!==false)throw Error('Invalid provider readiness response.');
   providers[name]={state:p.state,checkoutCreationVerified:false};
   if(Number.isInteger(p.httpStatus)&&p.httpStatus>=100&&p.httpStatus<=599)providers[name].httpStatus=p.httpStatus;
-  for(const k of ['testModeVerified','sandboxEndpointVerified','accountIdentityVerified'])if(typeof p[k]==='boolean')providers[name][k]=p[k];
+  for(const k of ['testModeVerified','sandboxEndpointVerified','accountIdentityVerified','expectedAccountMatched'])if(typeof p[k]==='boolean')providers[name][k]=p[k];
   if(name==='stripe'&&/^acct_[a-zA-Z0-9]+$/.test(p.accountId||''))providers[name].accountId=p.accountId;
  }
  const tables={};
@@ -21,7 +21,7 @@ export function safeReadinessReport(value){
   const clean=fields=>{if(!Array.isArray(fields)||fields.some(x=>typeof x!=='string'||!/^[a-z_][a-z0-9_]{0,63}$/.test(x)))throw Error('Invalid column inventory.');return fields;};
   tables[name]={columns:clean(t.columns),missingRequiredColumns:clean(t.missingRequiredColumns)};
  }
- return {worker:'ygvoice-donations-test',testMode:true,providers,schema:{tables,compatibleWithExistingAdapter:value.schema.compatibleWithExistingAdapter===true,constraintsVerified:false},paymentCreated:false,monthlyVerified:false,achVerified:false,walletsVerified:false,webhookVerified:false};
+ return {worker:'ygvoice-donations-test',testMode:true,providers,constraints:{verified:value.constraints?.verified===true,mismatches:Array.isArray(value.constraints?.mismatches)?value.constraints.mismatches.filter(x=>typeof x==='string'&&/^[a-z_]+$/.test(x)):[]},schema:{tables,compatibleWithExistingAdapter:value.schema.compatibleWithExistingAdapter===true,constraintsVerified:false},paymentCreated:false,monthlyVerified:false,achVerified:false,walletsVerified:false,webhookVerified:false};
 }
 export async function runReadiness(){
  const tokenFile=resolve(homedir(),'.ygvoice-donation-test-token');let token;

@@ -8,6 +8,10 @@ preview_urls = false
 
 [vars]
 DONATION_TEST_MODE = "true"
+# Remain false until exposed key is revoked/replaced and sandbox identity confirmed.
+STRIPE_CENTRALIZED_TEST_ENABLED = "false"
+STRIPE_EXPECTED_ACCOUNT_ID = "acct_1UPjs09zTn6gsqhi"
+# TEST_STRIPE_WEBHOOK_SECRET must be an encrypted secret for /test/stripe/webhook.
 
 [[d1_databases]]
 binding = "DONATION_DB"

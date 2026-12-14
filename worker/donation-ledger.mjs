@@ -2,10 +2,10 @@ import { resolveDesignation } from './donation-registry.mjs';
 const uuid = value => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 function database(db) { if (!db || typeof db.prepare !== 'function') throw new Error('Donation ledger is not configured.'); return db; }
 // Internal foundation API only. No HTTP endpoint or payment provider calls.
-export async function createPendingDonation(db, input) {
+export async function createPendingDonation(db, input, resolve = resolveDesignation) {
   database(db);
   if (!input || Object.keys(input).some(key => !['designationId', 'provider', 'amountCents', 'requestId'].includes(key))) throw new TypeError('Invalid donation fields.');
-  const designation = resolveDesignation(input.designationId);
+  const designation = resolve(input.designationId);
   if (!['stripe', 'paypal'].includes(input.provider) || !uuid(input.requestId) || !Number.isSafeInteger(input.amountCents) || input.amountCents < 100 || input.amountCents > 1000000) throw new TypeError('Invalid one-time USD donation.');
   // Fail before inserts/provider calls if a source edit disagrees with the
   // permanent database hierarchy. Existing donation attribution stays intact.

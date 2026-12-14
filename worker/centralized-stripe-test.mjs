@@ -1,0 +1,187 @@
+// Shared sandbox Stripe adapter for the existing donation ledger, not a device-specific service.
+import {createPendingDonation,attachCheckoutReference} from './donation-ledger.mjs';
+import {resolveTestDesignation,testDonationDesignations} from './donation-test-designations.mjs';
+import {inspectDonationConstraints,inspectCentralizedStripeConstraints} from './donation-schema-contract.mjs';
+export const STRIPE_API_VERSION='2024-06-20';
+export const STRIPE_TEST_EVENTS=Object.freeze(['checkout.session.completed','checkout.session.async_payment_succeeded','checkout.session.async_payment_failed','checkout.session.expired','invoice.paid','invoice.payment_failed','customer.subscription.updated','customer.subscription.deleted','charge.refunded','charge.dispute.created','charge.dispute.closed']);
+class UnrelatedStripeObject extends Error {}
+export class StripeWebhookRejection extends Error {}
+const ref=x=>typeof x==='string'?x:x?.id;
+const stmt=(env,sql,...values)=>env.DONATION_DB.prepare(sql).bind(...values);
+function requireTest(env){if(env.DONATION_TEST_MODE!=='true'||!env.DONATION_DB||!/^sk_test_\S+$/.test(env.TEST_STRIPE_SECRET_KEY||''))throw Error('Sandbox secret and test ledger required.');}
+async function api(env,path,send,options={}){
+ const result=await send('https://api.stripe.com/v1/'+path,{...options,headers:{Authorization:'Bearer '+env.TEST_STRIPE_SECRET_KEY,'Stripe-Version':STRIPE_API_VERSION,...options.headers},signal:AbortSignal.timeout(15000)});
+ if(!result.ok)throw Error('Stripe sandbox request failed.');const object=await result.json();
+ if(object.object==='list'){if(!Array.isArray(object.data)||object.data.some(x=>x.livemode!==false)||object.has_more)throw Error('Unverified or incomplete Stripe list.');}
+ else if(path!=='account'&&object.livemode!==false)throw Error('Live Stripe object rejected.');return object;
+}
+export async function verifyStripeTestAccount(env,send=fetch){
+ requireTest(env);if(!/^acct_[a-zA-Z0-9]+$/.test(env.STRIPE_EXPECTED_ACCOUNT_ID||''))throw Error('Expected sandbox account must be confirmed.');
+ const account=await api(env,'account',send);if(account.id!==env.STRIPE_EXPECTED_ACCOUNT_ID)throw Error('Stripe sandbox account mismatch.');
+ return {accountId:account.id,matched:true};
+}
+function normalize(input){
+ if(!input||Object.keys(input).some(k=>!['provider','designationId','projectId','amountCents','requestId','frequency','paymentMethod'].includes(k))||input.provider!=='stripe')throw Error('Invalid shared donation request.');
+ const frequency=input.frequency??'once',paymentMethod=input.paymentMethod??'card';
+ if(!['once','monthly'].includes(frequency)||!['card','ach'].includes(paymentMethod))throw Error('Unsupported Stripe frequency or payment method.');
+ let designation=resolveTestDesignation(input.designationId);
+ if(input.projectId){const project=resolveTestDesignation(input.projectId);if(project.projectId!==input.projectId||project.causeId!==designation.designationId)throw Error('Project/cause conflict.');designation=project;}
+ return {frequency,paymentMethod,donation:{provider:'stripe',designationId:designation.designationId,amountCents:input.amountCents,requestId:input.requestId}};
+}
+function metadata(row,options){const a=resolveTestDesignation(row.designation_id);return {donation_id:row.id,designation_id:a.designationId,cause_id:a.causeId||'',project_id:a.projectId||'',frequency:options.frequency};}
+function validateMetadata(row,options,actual){for(const [key,value] of Object.entries(metadata(row,options))){if(key==='frequency'&&actual?.frequency==null&&options.frequency==='once')continue;if((actual?.[key]||'')!==value)throw Error('Stripe donation attribution mismatch.');}}
+async function optionsFor(env,row){const options=await stmt(env,'SELECT * FROM donation_checkout_options WHERE donation_id=?',row.id).first();if(!options)throw Error('Donation has no centralized checkout options.');return options;}
+async function fromMetadata(env,object){
+ if(!object.metadata?.donation_id)throw new UnrelatedStripeObject();
+ const row=await stmt(env,'SELECT * FROM donations WHERE id=?',object.metadata.donation_id).first();if(!row||row.provider!=='stripe')throw Error('Unregistered Stripe donation.');
+ const options=await optionsFor(env,row);validateMetadata(row,options,object.metadata);return {row,options};
+}
+function validateSession(row,options,session){
+ if(!/^cs_test_/.test(session.id||'')||session.amount_total!==row.amount_cents||session.currency!=='usd'||session.mode!==(options.frequency==='monthly'?'subscription':'payment')||(row.checkout_reference&&row.checkout_reference!==session.id))throw Error('Session amount, currency or identity mismatch.');
+ validateMetadata(row,options,session.metadata);
+}
+export async function createCentralStripeCheckout(env,input,send=fetch){
+ requireTest(env);if(env.STRIPE_CENTRALIZED_TEST_ENABLED!=='true')throw Error('Centralized Stripe payment tests are disabled.');
+ const normalized=normalize(input);
+ // Reuse original amount/UUID validation before creating any provider objects.
+ if(!(await inspectDonationConstraints(env.DONATION_DB)).verified||!(await inspectCentralizedStripeConstraints(env.DONATION_DB)).verified)throw Error('Existing ledger constraints differ; migration review required.');
+ await verifyStripeTestAccount(env,send);
+ if(!/^whsec_\S+$/.test(env.TEST_STRIPE_WEBHOOK_SECRET||''))throw Error('Configure the signed sandbox webhook first.');
+ const bucket=Math.floor(Date.now()/60000),rate=await stmt(env,'INSERT INTO donation_checkout_rate_limits(bucket,count) VALUES (?,1) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count',bucket).first();if(rate.count>20)throw Error('Test checkout rate limit reached.');
+ await stmt(env,'DELETE FROM donation_checkout_rate_limits WHERE bucket<?',bucket-60).run();
+ const row=await createPendingDonation(env.DONATION_DB,normalized.donation,resolveTestDesignation);
+ const existing=await stmt(env,'SELECT * FROM donation_checkout_options WHERE donation_id=?',row.id).first();
+ if(!existing&&row.checkout_reference&&(normalized.frequency!=='once'||normalized.paymentMethod!=='card'))throw Error('Cannot reinterpret a legacy checkout.');
+ await stmt(env,'INSERT INTO donation_checkout_options(donation_id,frequency,payment_method) VALUES (?,?,?) ON CONFLICT(donation_id) DO NOTHING',row.id,normalized.frequency,normalized.paymentMethod).run();
+ const options=await optionsFor(env,row);if(options.frequency!==normalized.frequency||options.payment_method!==normalized.paymentMethod)throw Error('Request ID conflicts with existing frequency or method.');
+ let session;
+ if(row.checkout_reference){session=await api(env,'checkout/sessions/'+encodeURIComponent(row.checkout_reference),send);}
+ else {
+  if(Date.now()-Date.parse(row.created_at)>23*60*60*1000)throw Error('Old incomplete request needs operator reconciliation, not automatic recreation.');
+  const name=testDonationDesignations.find(x=>x.id===row.designation_id).name;
+  const params=new URLSearchParams({mode:options.frequency==='monthly'?'subscription':'payment','line_items[0][quantity]':'1','line_items[0][price_data][currency]':'usd','line_items[0][price_data][unit_amount]':String(row.amount_cents),'line_items[0][price_data][product_data][name]':'Sandbox donation: '+name,'payment_method_types[0]':options.payment_method==='ach'?'us_bank_account':'card',success_url:'https://ygvoice-donations-test.andyelft.workers.dev/return',cancel_url:'https://ygvoice-donations-test.andyelft.workers.dev/return'});
+  if(options.frequency==='monthly')params.set('line_items[0][price_data][recurring][interval]','month');
+  const target=options.frequency==='monthly'?'subscription_data':'payment_intent_data';
+  for(const [key,value] of Object.entries(metadata(row,options)))if(value){params.set(`metadata[${key}]`,value);params.set(`${target}[metadata][${key}]`,value);}
+  session=await api(env,'checkout/sessions',send,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':'ledger-test:'+row.id},body:params.toString()});
+ }
+ validateSession(row,options,session);let url;try{url=new URL(session.url);}catch{throw Error('The original Session is no longer open.');}
+ if(url.origin!=='https://checkout.stripe.com'||url.username||url.password)throw Error('Invalid Stripe Checkout URL.');
+ if(!row.checkout_reference)await attachCheckoutReference(env.DONATION_DB,row.id,session.id);
+ return {donationId:row.id,checkoutReference:session.id,approvalURL:url.href,testMode:true};
+}
+export async function verifyStripeSignature(bytes,header,secret,now=Date.now()){
+ if(!/^whsec_\S+$/.test(secret||''))throw Error('Sandbox webhook secret required.');
+ const parts=(header||'').split(',').map(p=>p.trim().split('=')),times=parts.filter(([k])=>k==='t'),signatures=parts.filter(([k,v])=>k==='v1'&&/^[a-f0-9]{64}$/i.test(v||''));
+ if(times.length!==1||!/^\d+$/.test(times[0][1]||'')||Math.abs(now/1000-Number(times[0][1]))>300||!signatures.length)throw Error('Invalid webhook timestamp/signature.');
+ const prefix=new TextEncoder().encode(times[0][1]+'.'),message=new Uint8Array(prefix.length+bytes.length);message.set(prefix);message.set(bytes,prefix.length);
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']),mac=new Uint8Array(await crypto.subtle.sign('HMAC',key,message));
+ let valid=0;for(const [,sig] of signatures){const decoded=Uint8Array.from(sig.match(/../g),x=>parseInt(x,16));let difference=0;for(let i=0;i<mac.length;i++)difference|=mac[i]^decoded[i];valid|=difference===0?1:0;}
+ if(!valid)throw Error('Invalid webhook signature.');
+}
+async function subscription(env,subId,created,send){
+ const sub=await api(env,'subscriptions/'+encodeURIComponent(subId),send),{row,options}=await fromMetadata(env,sub),items=sub.items?.data;
+ if(options.frequency!=='monthly'||items?.length!==1||items[0].quantity!==1||items[0].price?.unit_amount!==row.amount_cents||items[0].price?.currency!=='usd'||items[0].price?.recurring?.interval!=='month'||items[0].price?.recurring?.interval_count!==1)throw Error('Subscription identity or price mismatch.');
+ const known=await stmt(env,'SELECT * FROM donation_stripe_subscriptions WHERE donation_id=? OR id=?',row.id,sub.id).first();if(known&&(known.id!==sub.id||known.donation_id!==row.id))throw Error('Donation has another subscription.');
+ return {row,options,sub,statements:[stmt(env,'INSERT INTO donation_stripe_subscriptions(id,donation_id,status,observed_event_created) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status,observed_event_created=excluded.observed_event_created WHERE excluded.observed_event_created>=observed_event_created',sub.id,row.id,sub.status,created)]};
+}
+async function stableUUID(value){const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)));hash[6]=(hash[6]&15)|80;hash[8]=(hash[8]&63)|128;const hex=Array.from(hash.slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;}
+async function verifiedPayment(env,row,piId,invoiceId,send){
+ if(!/^pi_[a-zA-Z0-9]+$/.test(piId||''))throw Error('Missing payment reference.');
+ const pi=await api(env,'payment_intents/'+encodeURIComponent(piId),send);
+ if(pi.amount!==row.amount_cents||pi.currency!=='usd')throw Error('Payment amount mismatch.');
+ if(!invoiceId){validateMetadata(row,await optionsFor(env,row),pi.metadata);}
+ if(pi.status!=='succeeded')return {statements:[],settled:false};
+ if(pi.amount_received!==row.amount_cents||!ref(pi.latest_charge))throw Error('Payment not settled as expected.');
+ const charge=await api(env,'charges/'+encodeURIComponent(ref(pi.latest_charge)),send);
+ if(ref(charge.payment_intent)!==pi.id||charge.amount!==row.amount_cents||charge.currency!=='usd'||charge.paid!==true||charge.captured!==true||!Number.isSafeInteger(charge.amount_refunded)||charge.amount_refunded<0||charge.amount_refunded>row.amount_cents||(invoiceId&&ref(charge.invoice)!==invoiceId))throw Error('Charge settlement or invoice mismatch.');
+ const old=await stmt(env,'SELECT * FROM donation_stripe_payments WHERE payment_intent_id=? OR donation_id=?',pi.id,row.id).first();if(old&&(old.donation_id!==row.id||old.payment_intent_id!==pi.id||old.charge_id!==charge.id||(old.invoice_id||null)!==invoiceId))throw Error('Payment evidence conflict.');
+ const refunded=Math.max(old?.refunded_cents||0,charge.amount_refunded),status=refunded===row.amount_cents?'refunded':refunded?'partially_refunded':'completed';
+ return {settled:true,pi,charge,statements:[stmt(env,'INSERT INTO donation_stripe_payments(payment_intent_id,donation_id,invoice_id,charge_id,refunded_cents,disputed) VALUES (?,?,?,?,?,?) ON CONFLICT(payment_intent_id) DO UPDATE SET refunded_cents=MAX(refunded_cents,excluded.refunded_cents),disputed=MAX(disputed,excluded.disputed)',pi.id,row.id,invoiceId,charge.id,refunded,charge.disputed?1:0),stmt(env,"UPDATE donations SET status=? WHERE id=? AND status IN ('pending','completed','failed','partially_refunded','refunded')",status,row.id)]};
+}
+async function invoice(env,invoiceId,created,send){
+ const inv=await api(env,'invoices/'+encodeURIComponent(invoiceId),send);if(!ref(inv.subscription))throw Error('Invoice has no subscription.');
+ const result=await subscription(env,ref(inv.subscription),created,send),source=result.row;
+ if(inv.currency!=='usd'||inv.total!==source.amount_cents||!['subscription_create','subscription_cycle'].includes(inv.billing_reason)||!Number.isSafeInteger(inv.created))throw Error('Unexpected subscription invoice.');
+ const row=inv.billing_reason==='subscription_create'?source:{...source,id:await stableUUID('stripe-gift:'+inv.id),request_id:await stableUUID('stripe-request:'+inv.id),created_at:new Date(inv.created*1000).toISOString(),checkout_reference:inv.id};
+ const known=await stmt(env,'SELECT * FROM donation_stripe_invoices WHERE id=? OR donation_id=?',inv.id,row.id).first();if(known&&(known.id!==inv.id||known.donation_id!==row.id||known.subscription_id!==result.sub.id))throw Error('Invoice identity conflict.');
+ const statements=[...result.statements];
+ if(row.id!==source.id)statements.push(stmt(env,"INSERT INTO donations(id,request_id,designation_id,provider,amount_cents,currency,status,checkout_reference,created_at) VALUES (?,?,?,'stripe',?,'USD','pending',?,?) ON CONFLICT(request_id) DO NOTHING",row.id,row.request_id,row.designation_id,row.amount_cents,inv.id,row.created_at));
+ statements.push(stmt(env,'INSERT INTO donation_stripe_invoices(id,subscription_id,donation_id,status,observed_event_created) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status,observed_event_created=excluded.observed_event_created WHERE excluded.observed_event_created>=observed_event_created',inv.id,result.sub.id,row.id,inv.status,created));
+ if(inv.status==='paid'){
+  if(inv.paid_out_of_band===true||inv.amount_paid!==row.amount_cents)throw Error('Unexpected invoice payment.');
+  const verified=await verifiedPayment(env,row,ref(inv.payment_intent),inv.id,send);if(!verified.settled)throw Error('Invoice not settled yet.');statements.push(...verified.statements);
+ }else if(inv.attempted&&inv.status==='open')statements.push(stmt(env,"UPDATE donations SET status='failed' WHERE id=? AND status IN ('pending','failed')",row.id));
+ return {row,statements};
+}
+export async function reconcileCentralStripeObject(env,type,objectId,created,send=fetch){
+ let statements=[],row;
+ if(type.startsWith('checkout.session.')){
+  const session=await api(env,'checkout/sessions/'+encodeURIComponent(objectId),send),found=await fromMetadata(env,session);row=found.row;validateSession(row,found.options,session);
+  statements.push(stmt(env,'UPDATE donations SET checkout_reference=? WHERE id=? AND (checkout_reference IS NULL OR checkout_reference=?)',session.id,row.id,session.id));
+  if(found.options.frequency==='monthly'&&ref(session.subscription))statements.push(...(await subscription(env,ref(session.subscription),created,send)).statements);
+  if(found.options.frequency==='once'&&session.payment_status==='paid')statements.push(...(await verifiedPayment(env,row,ref(session.payment_intent),null,send)).statements);
+  else if(found.options.frequency==='once'&&session.status==='expired')statements.push(stmt(env,"UPDATE donations SET status='cancelled' WHERE id=? AND status='pending'",row.id));
+  else if(type==='checkout.session.async_payment_failed'&&session.payment_status!=='paid')statements.push(stmt(env,"UPDATE donations SET status='failed' WHERE id=? AND status IN ('pending','failed')",row.id));
+ }else if(type.startsWith('invoice.')){const result=await invoice(env,objectId,created,send);row=result.row;statements=result.statements;}
+ else if(type.startsWith('customer.subscription.')){const result=await subscription(env,objectId,created,send);row=result.row;statements=result.statements;}
+ else {
+  let chargeId=objectId,dispute;
+  if(type.startsWith('charge.dispute.')){dispute=await api(env,'disputes/'+encodeURIComponent(objectId),send);chargeId=ref(dispute.charge);}
+  const charge=await api(env,'charges/'+encodeURIComponent(chargeId),send);
+  if(ref(charge.invoice)){const result=await invoice(env,ref(charge.invoice),created,send);row=result.row;statements=result.statements;}
+  else {const pi=await api(env,'payment_intents/'+encodeURIComponent(ref(charge.payment_intent)),send);row=(await fromMetadata(env,pi)).row;statements=(await verifiedPayment(env,row,pi.id,null,send)).statements;}
+  if(dispute){
+   if(!Number.isSafeInteger(dispute.amount)||dispute.amount<=0||dispute.amount>row.amount_cents||dispute.currency!=='usd')throw Error('Dispute amount mismatch.');
+   statements.push(stmt(env,'INSERT INTO donation_stripe_disputes(id,payment_intent_id,status,amount_cents,observed_event_created) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status,observed_event_created=excluded.observed_event_created WHERE excluded.observed_event_created>=observed_event_created',dispute.id,ref(charge.payment_intent),dispute.status,dispute.amount,created));
+  }
+ }
+ if(!row)throw Error('No attributable donation.');
+ // Derive status from durable payment/refund/dispute evidence, not arrival order.
+ statements.push(stmt(env,`UPDATE donations SET status=CASE
+ WHEN EXISTS(SELECT 1 FROM donation_stripe_disputes d JOIN donation_stripe_payments p ON p.payment_intent_id=d.payment_intent_id WHERE p.donation_id=donations.id AND d.status NOT IN ('won','warning_closed'))
+ OR (EXISTS(SELECT 1 FROM donation_stripe_payments p WHERE p.donation_id=donations.id AND p.disputed=1) AND NOT EXISTS(SELECT 1 FROM donation_stripe_disputes d JOIN donation_stripe_payments p ON p.payment_intent_id=d.payment_intent_id WHERE p.donation_id=donations.id AND d.status IN ('won','warning_closed'))) THEN 'failed'
+ WHEN (SELECT refunded_cents FROM donation_stripe_payments WHERE donation_id=donations.id)>=amount_cents THEN 'refunded'
+ WHEN (SELECT refunded_cents FROM donation_stripe_payments WHERE donation_id=donations.id)>0 THEN 'partially_refunded'
+ ELSE 'completed' END WHERE id=? AND EXISTS(SELECT 1 FROM donation_stripe_payments WHERE donation_id=donations.id)`,row.id));
+ return {row,statements};
+}
+export async function centralStripeWebhook(request,env,send=fetch){
+ requireTest(env);
+ if(!(await inspectDonationConstraints(env.DONATION_DB)).verified||!(await inspectCentralizedStripeConstraints(env.DONATION_DB)).verified)throw Error('Ledger constraint verification failed.');
+ let bytes=new Uint8Array(),size=0;const chunks=[],reader=request.body?.getReader();if(!reader)throw Error('Missing webhook body.');
+ while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();throw Error('Webhook body too large.');}chunks.push(value);}
+ bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+ try{await verifyStripeSignature(bytes,request.headers.get('Stripe-Signature'),env.TEST_STRIPE_WEBHOOK_SECRET);}catch{throw new StripeWebhookRejection('Invalid sandbox webhook signature.');}
+ let event;try{event=JSON.parse(new TextDecoder().decode(bytes));}catch{throw new StripeWebhookRejection('Invalid webhook JSON.');}if(!/^evt_[a-zA-Z0-9]+$/.test(event.id||'')||event.livemode!==false||event.api_version!==STRIPE_API_VERSION||!Number.isSafeInteger(event.created)||event.account)throw new StripeWebhookRejection('Wrong webhook environment, API version or account context.');
+ await verifyStripeTestAccount(env,send);
+ if(!STRIPE_TEST_EVENTS.includes(event.type))return {ignored:true};
+ if(await stmt(env,"SELECT id FROM donation_events WHERE provider='stripe' AND provider_event_id=?",event.id).first())return {duplicate:true};
+ const objectId=ref(event.data?.object);if(!/^[a-zA-Z0-9_]+$/.test(objectId||''))throw Error('Invalid event object.');
+ let result;try{result=await reconcileCentralStripeObject(env,event.type,objectId,event.created,send);}catch(error){if(error instanceof UnrelatedStripeObject)return {ignored:true};throw error;}
+ const {row,statements}=result;
+ statements.push(stmt(env,"INSERT INTO donation_events(donation_id,provider,provider_event_id,event_type,occurred_at,received_at) VALUES (?,'stripe',?,?,?,?) ON CONFLICT(provider,provider_event_id) DO NOTHING",row.id,event.id,event.type,new Date(event.created*1000).toISOString(),new Date().toISOString()));
+ await env.DONATION_DB.batch(statements);return {received:true};
+}
+export async function reconcileCentralStripeDonation(env,donationId,send=fetch){
+ requireTest(env);await verifyStripeTestAccount(env,send);const row=await stmt(env,"SELECT * FROM donations WHERE id=? AND provider='stripe'",donationId).first();if(!row)throw Error('Stripe donation not found.');
+ const option=await stmt(env,'SELECT * FROM donation_checkout_options WHERE donation_id=?',row.id).first(),inv=await stmt(env,'SELECT id FROM donation_stripe_invoices WHERE donation_id=?',row.id).first();
+ if(!option&&!inv)return null; // Let retained reconciliation serve historical one-time records.
+ const type=inv?'invoice.paid':'checkout.session.completed',objectId=inv?.id||row.checkout_reference;if(!objectId)return {donationId:row.id,status:'pending',paymentVerified:false,testMode:true};
+ const result=await reconcileCentralStripeObject(env,type,objectId,Math.floor(Date.now()/1000),send);await env.DONATION_DB.batch(result.statements);
+ const stored=await stmt(env,'SELECT status FROM donations WHERE id=?',row.id).first();return {donationId:row.id,status:stored.status,paymentVerified:stored.status==='completed',testMode:true,attribution:resolveTestDesignation(row.designation_id)};
+}
+
+// Admin-only ledger evidence; no provider mutation or donor personal data.
+export async function centralStripeReport(env,donationId){
+ requireTest(env);if(!/^[a-f0-9-]{36}$/i.test(donationId||''))throw Error('Valid donation ID required.');
+ const row=await stmt(env,"SELECT id,designation_id,amount_cents,currency,status FROM donations WHERE id=? AND provider='stripe'",donationId).first();if(!row)throw Error('Donation not found.');
+ const subscription=await stmt(env,'SELECT id,status FROM donation_stripe_subscriptions WHERE donation_id=?',donationId).first();
+ const options=await stmt(env,'SELECT frequency,payment_method FROM donation_checkout_options WHERE donation_id=?',donationId).first();
+ const gifts=(await stmt(env,`SELECT d.id,d.designation_id,d.amount_cents,d.currency,d.status,p.payment_intent_id,p.refunded_cents,p.disputed,i.id AS invoice_id
+ FROM donations d LEFT JOIN donation_stripe_payments p ON p.donation_id=d.id LEFT JOIN donation_stripe_invoices i ON i.donation_id=d.id
+ WHERE d.id=? OR i.subscription_id=? ORDER BY d.created_at,d.id`,donationId,subscription?.id||'').all()).results;
+ const events=(await stmt(env,`SELECT e.provider_event_id,e.event_type,e.donation_id FROM donation_events e
+ WHERE e.provider='stripe' AND (e.donation_id=? OR e.donation_id IN (SELECT donation_id FROM donation_stripe_invoices WHERE subscription_id=?)) ORDER BY e.id`,donationId,subscription?.id||'').all()).results;
+ return {testMode:true,donation:row,options,subscription,gifts,events,source:'existing_test_ledger',paymentVerified:gifts.some(g=>g.status==='completed'&&!!g.payment_intent_id),amountsAreGross:true};
+}

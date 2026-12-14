@@ -1,3 +1,4 @@
+import {inspectDonationConstraints} from './donation-schema-contract.mjs';
 import { checkTestProviderCredentials } from './donation-test-service.mjs';
 const required={
  donation_designations:['id','kind','name','cause_id'],
@@ -19,8 +20,10 @@ export async function testReadiness(env,send=fetch){
  if(env.DONATION_TEST_MODE!=='true'||!env.DONATION_DB)throw new Error('Test ledger is not configured.');
  // Verify readable schema before calling providers. Never modify it here.
  const schema=await inspectExistingTestSchema(env.DONATION_DB);
+ const constraints=await inspectDonationConstraints(env.DONATION_DB);
  const providers=await checkTestProviderCredentials(env,send);
- return {readinessVersion:'donation-readiness-v1',testMode:true,schema,providers,
+ if(providers.stripe.accountId)providers.stripe.expectedAccountMatched=!!env.STRIPE_EXPECTED_ACCOUNT_ID&&providers.stripe.accountId===env.STRIPE_EXPECTED_ACCOUNT_ID;
+ return {readinessVersion:'donation-readiness-v1',testMode:true,schema,constraints,providers,
   paymentCreated:false,monthlyVerified:false,achVerified:false,walletsVerified:false,
   webhookVerified:false,productionChanged:false};
 }

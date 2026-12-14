@@ -1,5 +1,5 @@
 import { paypalSandboxJSON, PayPalSandboxError } from './paypal-test-diagnostics.mjs';
-import { resolveDesignation } from './donation-registry.mjs';
+import { resolveTestDesignation as resolveDesignation } from './donation-test-designations.mjs';
 import { createPendingDonation, attachCheckoutReference } from './donation-ledger.mjs';
 const stripe = 'https://api.stripe.com/v1/checkout/sessions';
 const paypal = 'https://api-m.sandbox.paypal.com';
@@ -64,7 +64,7 @@ async function completionEvidence(env, original) {
 // Isolated test adapter: never called by the Production Worker or website.
 export async function createTestCheckout(env, input, returnURL, send = fetch) {
  configured(env,input?.provider);
- const donation=await createPendingDonation(env.DONATION_DB,input);
+ const donation=await createPendingDonation(env.DONATION_DB,input,resolveDesignation);
  if(donation.checkout_reference) return resumeCheckout(env,donation,send);
  let reference, approvalURL;
  if(input.provider==='stripe') {
