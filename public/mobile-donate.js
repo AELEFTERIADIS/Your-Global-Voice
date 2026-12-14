@@ -38,22 +38,29 @@
   const probe=document.createElement('span');probe.className='md-text-measure';probe.setAttribute('aria-hidden','true');probe.setAttribute('translate','no');
   Object.assign(probe.style,{position:'fixed',visibility:'hidden',pointerEvents:'none',whiteSpace:'pre',width:'max-content',maxWidth:'none',padding:'0',margin:'0',border:'0'});document.body.append(probe);
   const widthOf=(text,node)=>{const c=getComputedStyle(node);probe.style.font=c.font;probe.style.letterSpacing=c.letterSpacing;probe.textContent=text;return probe.getBoundingClientRect().width;};
-  const groups=[['.md-method>span','lines'],['.md-summary dt','lines'],['.md-summary dd','words'],['.md-heading,.md-box legend','words'],['.md-frequency label>span','lines'],['.md-other>summary>span','words']];
-  for(const [selector,mode] of groups){
-   const nodes=[...root.querySelectorAll(selector)];nodes.forEach(n=>n.style.removeProperty('font-size'));let ratio=1;
+  // Small proportional reductions retain the approved base fonts; measured fit
+  // can reduce further for narrower widths or longer translated words.
+  const groups=[['.md-method>span','lines',1],['.md-summary dt','lines',.94],['.md-summary dd','words',.94],['.md-heading,.md-box legend,.md-summary h2,.md-other>summary>span','words',.94],['.md-frequency label>span','lines',1]];
+  for(const [selector,mode,cap] of groups){
+   const nodes=[...root.querySelectorAll(selector)];nodes.forEach(n=>{n.style.removeProperty('font-size');n.style.removeProperty('line-height');});let ratio=cap;
    const sizes=nodes.map(n=>parseFloat(getComputedStyle(n).fontSize));
+   const heights=nodes.map(n=>getComputedStyle(n).lineHeight);
    for(const node of nodes){
     const copy=node.cloneNode(true);copy.querySelectorAll('small').forEach(n=>n.remove());
     let text='';const walk=n=>{for(const c of n.childNodes){if(c.nodeType===3)text+=c.textContent;else if(c.nodeName==='BR')text+='\n';else walk(c);}};walk(copy);
     let available=node.getBoundingClientRect().width;
-    if(node.closest('.md-frequency')){const label=node.parentElement,cs=getComputedStyle(label);available=label.clientWidth-label.querySelector('input').getBoundingClientRect().width-parseFloat(cs.columnGap);}
+    if(node.matches('.md-frequency label>span')){const label=node.parentElement,cs=getComputedStyle(label);available=label.clientWidth-label.querySelector('input').getBoundingClientRect().width-parseFloat(cs.columnGap);}
     const pieces=mode==='words'?text.trim().split(/\s+/):text.split('\n');
     for(const piece of pieces){const measured=widthOf(piece.trim(),node);if(measured>0)ratio=Math.min(ratio,Math.max(0,available-1)/measured);}
    }
-   if(ratio<1)nodes.forEach((n,i)=>n.style.fontSize=sizes[i]*ratio+'px');
+   if(ratio<1)nodes.forEach((n,i)=>{n.style.fontSize=sizes[i]*ratio+'px';n.style.lineHeight=heights[i];});
   }
   for(const select of root.querySelectorAll('.md-select select')){select.style.removeProperty('font-size');const cs=getComputedStyle(select),available=select.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),width=widthOf(select.selectedOptions[0]?.textContent||'',select);if(width>available)select.style.fontSize=parseFloat(cs.fontSize)*available/width+'px';}
-  const text=root.querySelector('.md-donate>span'),button=text.parentElement; text.style.removeProperty('font-size');const cs=getComputedStyle(button),available=button.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-button.querySelector('svg').getBoundingClientRect().width-parseFloat(cs.columnGap),measured=widthOf(text.textContent,text);if(measured>available)text.style.fontSize=parseFloat(getComputedStyle(text).fontSize)*available/measured+'px';
+  const text=root.querySelector('.md-donate>span'),button=text.parentElement,heart=button.querySelector('svg');
+  text.style.removeProperty('font-size');heart.style.removeProperty('width');heart.style.removeProperty('height');button.style.removeProperty('height');
+  const buttonHeight=button.getBoundingClientRect().height,heartWidth=heart.getBoundingClientRect().width,heartHeight=heart.getBoundingClientRect().height;
+  const cs=getComputedStyle(button),available=button.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-parseFloat(cs.columnGap),measured=widthOf(text.textContent,text),buttonScale=Math.min(.94,available/Math.max(1,measured+heartWidth));
+  text.style.fontSize=parseFloat(getComputedStyle(text).fontSize)*buttonScale+'px';heart.style.width=heartWidth*buttonScale+'px';heart.style.height=heartHeight*buttonScale+'px';button.style.height=buttonHeight+'px';
   // Fit the two approved tax-statement lines together using actual loaded glyphs.
   const tax=root.querySelector('.md-tax');tax.style.removeProperty('--md-tax-scale');
   const taxStyle=getComputedStyle(tax),availableTax=tax.clientWidth-parseFloat(taxStyle.paddingLeft)-parseFloat(taxStyle.paddingRight)-1;
