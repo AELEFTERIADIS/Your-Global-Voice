@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {renderMobileDonate} from '../scripts/mobile-donate.mjs';
+import {donationCauses} from '../worker/donation-registry.mjs';
+import {createPreviewServer} from '../scripts/server.mjs';
+
+test('mobile donation template preserves registered causes, functional controls, truthful ACH state and existing giving dialogs',()=>{
+ const html=renderMobileDonate();
+ for(const cause of donationCauses)assert.ok(html.includes(`value="${cause.id}"`));
+ for(const value of ['10','25','50','100','custom'])assert.ok(html.includes(`name="giving-amount" value="${value}"`));
+ assert.match(html,/name="md-method" value="ach" disabled/);
+ for(const cls of ['donate-mailing-dialog','donate-bank-dialog','donate-inkind-dialog','donate-corporate-dialog'])assert.ok(html.includes(cls));
+ assert.match(html,/Your selections here are not transferred/);
+ assert.match(html,/501\(c\)\(3\)/);
+ assert.doesNotMatch(html,/<iframe|Your Global Voice Donation Page\.png|battery|5:44|type="password"|name="card-number"/);
+ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size);
+});
+test('mobile donation assets are explicitly served and installation is guarded by the phone breakpoint',async t=>{
+ const server=createPreviewServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+ for(const name of ['mobile-donate.css','mobile-donate.js']){const res=await fetch(`http://127.0.0.1:${server.address().port}/${name}`);assert.equal(res.status,200);assert.match(res.headers.get('content-type'),name.endsWith('css')?/text\/css/:/javascript/);}
+ const js=await readFile(new URL('../public/mobile-donate.js',import.meta.url),'utf8');assert.match(js,/if\(!media.matches\)return/);assert.match(js,/max-width:47\.999rem/);
+ const css=await readFile(new URL('../public/mobile-donate.css',import.meta.url),'utf8');assert.match(css,/^@media\(max-width:47\.999rem\)/);
+});
