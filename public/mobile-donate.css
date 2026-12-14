@@ -1,4 +1,8 @@
+.md-no-js-notice{display:none}
 @media(max-width:47.999rem){
+ .md-no-js-notice{display:block;padding:3vw;font:400 3.5vw/1.4 Georgia,serif;color:#102b49}
+ .donation-page .donation-payment-actions{display:none}
+ .md-donate:disabled{opacity:1;cursor:not-allowed}
  body.mobile-donate-page{background:#fffcf7;-webkit-text-size-adjust:100%;text-size-adjust:100%}
  body.mobile-donate-page main{margin:0;padding:0;width:100%;max-width:none}
  body.mobile-donate-page main~.desktop-home-footer,body.mobile-donate-page>.site-footer{display:none}

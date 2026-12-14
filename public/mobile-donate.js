@@ -28,7 +28,9 @@
  function selectPurpose(projectId){project.replaceChildren(new Option('Select a project or area of support',''));const cause=data.find(c=>c.id===purpose.value);project.disabled=!cause;if(cause){project.add(new Option('General Support — '+cause.name,cause.id));cause.projects.forEach(p=>project.add(new Option(p.name,p.id)));if([...project.options].some(o=>o.value===projectId))project.value=projectId;}update();}
  purpose.addEventListener('change',()=>selectPurpose());root.addEventListener('change',update);custom.addEventListener('input',update);
  const params=new URLSearchParams(location.search),requested=params.get('project')||params.get('designation')||params.get('designationId'),cause=data.find(c=>c.id===params.get('cause')||c.id===requested||c.projects.some(p=>p.id===requested));if(cause)purpose.value=cause.id;selectPurpose(requested);
- root.querySelector('.md-donate').addEventListener('click',()=>{if(root.querySelector('[name=giving-amount]:checked').value==='custom'&&(!custom.value||!custom.checkValidity())){custom.reportValidity();custom.focus();return;}const method=root.querySelector('[name=md-method]:checked').value;const url=method==='paypal'?'https://www.paypal.com/ncp/payment/PVJ5JKDKZW8VQ':'https://buy.stripe.com/fZu9ANdgj8484zp1lX3Je00';window.open(url,'_blank','noopener,noreferrer');});
+ // Online checkout is intentionally unavailable until provider integration is verified.
+ root.querySelector('.md-donate').disabled=true;
+ root.querySelector('#payment-status a').addEventListener('click',event=>{event.preventDefault();const offline=root.querySelector('.md-other');offline.open=true;offline.scrollIntoView({behavior:'smooth',block:'start'});});
  // Measure actual glyph widths, preserving natural word wrapping for longer content.
  let scheduled=false;
  const fit=()=>{
