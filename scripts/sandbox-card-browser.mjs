@@ -20,13 +20,15 @@ export async function createSandboxCardBrowser(){
     const number=await visible(page,'#cardNumber,input[autocomplete="cc-number"]');if(!number){console.log('Select Card and complete this hosted sandbox form manually; automatic field matching was unavailable.');return {outcome:'manual_required'};}
     const fill=async(selector,value)=>{const field=await visible(page,selector);if(field)await field.fill(value);};
     await fill('input[type="email"]','ygv.sandbox@example.org');
-    await number.fill(item.interaction==='decline'?'4000000000000002':item.interaction==='3ds'?'4000000000003220':item.interaction==='dispute'?'4000000000000259':'4242424242424242');
+    const expectedCard=item.interaction==='decline'?'4000000000000002':item.interaction==='3ds'?'4000000000003220':item.interaction==='dispute'?'4000000000000259':'4242424242424242';
+    await number.fill(expectedCard);
     await fill('#cardExpiry,input[autocomplete="cc-exp"]','1234');await fill('#cardCvc,input[autocomplete="cc-csc"]','123');
     await fill('#billingName,input[autocomplete="cc-name"]','YGV Sandbox Test');
     const country=await visible(page,'select#billingCountry,select[autocomplete="billing country"]');if(country)await country.selectOption('US');
     await fill('#billingPostalCode,input[autocomplete="billing postal-code"]','10001');
     const submit=await visible(page,'button.SubmitButton,button[type="submit"]');if(!submit)throw Error('No unambiguous card submit control.');
     const label=await submit.innerText();if(!/pay|donate|subscribe/i.test(label)||/paypal|apple|google|with link/i.test(label))throw Error('Ambiguous provider submit control.');
+    if((await number.inputValue()).replace(/\D/g,'')!==expectedCard)throw Error('Scenario card input was replaced; do not submit a different card.');
     await submit.click();
     for(let i=0;i<12;i++){
      await page.waitForTimeout(1000);

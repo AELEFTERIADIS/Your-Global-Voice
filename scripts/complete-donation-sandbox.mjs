@@ -3,16 +3,17 @@ import{execFileSync}from'node:child_process';import{readFile,stat}from'node:fs/p
 import{createDonationReviewServer}from'./donation-review-server.mjs';import{runSandboxVerification}from'./run-stripe-sandbox-verification.mjs';import{createSandboxCardBrowser}from'./sandbox-card-browser.mjs';
 const base='https://ygvoice-donations-test.andyelft.workers.dev',root=resolve(import.meta.dirname,'..');
 try{
- const reportOnly=process.argv.includes('--report');if(process.argv.slice(2).some(x=>x!=='--report'))throw Error('Usage: complete-donation-sandbox.mjs [--report]');
+ const reportOnly=process.argv.includes('--report'),resumeOnly=process.argv.includes('--resume-only');if(process.argv.slice(2).some(x=>!['--report','--resume-only'].includes(x)))throw Error('Usage: complete-donation-sandbox.mjs [--report | --resume-only]');
  const tokenFile=resolve(homedir(),'.ygvoice-donation-test-token'),info=await stat(tokenFile),token=(await readFile(tokenFile,'utf8')).trim();if((process.platform!=='win32'&&(info.mode&0o077)!==0)||token.length<32||/[\r\n]/.test(token))throw Error('Existing owner-only test admin token file required.');
  const call=async(path,body)=>{const response=await fetch(base+path,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(35000)});if(!response.ok)throw Error(path+' returned HTTP '+response.status);return response.json();};
  if(reportOnly){await runSandboxVerification(['--report']);console.log(JSON.stringify(await call('/test/activation-readiness',{}),null,2));}
  else {
   const ready=await call('/test/readiness',{});if(ready.integrationRevision!=='shared-donation-system-v1'||ready.sandboxCheckoutEnabled!==true){
+   if(resumeOnly)throw Error('Resume requires the existing integration; no deployment or configuration attempted.');
    execFileSync(process.execPath,[resolve(root,'scripts/upgrade-existing-stripe-sandbox.mjs'),'--account-confirmed','acct_1UPjs98UB0tJCYmG','--exposed-key-revoked-and-replaced','--sandbox-testing'],{cwd:root,stdio:'inherit'});
   }else console.log('Existing Worker already has this sandbox integration; deployment and migration skipped.');
   const setup=[];
-  try{const configured=await call('/test/paypal/configure-webhook',{});console.log('PayPal sandbox destination verified/reused: '+configured.webhookId);}catch{setup.push('PayPal Sandbox app webhook permission/configuration was not verified. No duplicate destination was intentionally created.');}
+  try{if(!resumeOnly){const configured=await call('/test/paypal/configure-webhook',{});console.log('PayPal sandbox destination verified/reused: '+configured.webhookId);}}catch{setup.push('PayPal Sandbox app webhook permission/configuration was not verified. No duplicate destination was intentionally created.');}
   execFileSync(process.execPath,[resolve(root,'scripts/build.mjs')],{cwd:root,stdio:'inherit'});
   const server=await createDonationReviewServer({token});await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok);});
   const preview='http://127.0.0.1:'+server.address().port+'/donate.html';console.log('Actual approved Donate forms, private interactive SANDBOX review:\n'+preview+'\nThe public website and live checkout are unchanged.');
