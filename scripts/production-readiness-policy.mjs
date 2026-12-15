@@ -15,3 +15,11 @@ export function pendingProductionActions(report){
  if(!report.signedWebhookProbeVerified)actions.push('webhook_signature_probe');
  return actions;
 }
+
+export function serviceFailureSummary(report){
+ if(report?.workerFailure){const f=report.workerFailure;return 'Worker failure at '+f.phase+': '+f.name+': '+f.message;}
+ const failure=report?.stripeRequests?.find(x=>x.workerOrNetworkError||(x.httpStatus>=300&&(!x.nonfinancialPermissionProbe||!report.checkoutPermissionProbePassed)));
+ if(!failure)return 'Service verification stopped without an upstream response detail. No configuration changes should be inferred.';
+ if(failure.workerOrNetworkError)return failure.method+' '+failure.endpoint+' failed before an HTTP response: '+failure.workerOrNetworkError.name+': '+failure.workerOrNetworkError.message;
+ const e=failure.stripeError||{};return failure.method+' '+failure.endpoint+' returned HTTP '+failure.httpStatus+(failure.stripeRequestId?' ('+failure.stripeRequestId+')':'')+': '+[e.type,e.code,e.param,e.message].filter(Boolean).join(' | ');
+}

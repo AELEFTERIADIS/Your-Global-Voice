@@ -2,7 +2,7 @@
 import {createHostedStripeSession,checkoutClientHash} from './project-checkout.mjs';
 import {resolveDesignation,donationRegistry} from './donation-registry.mjs';
 import {verifyStripeSignature,STRIPE_API_VERSION,STRIPE_TEST_EVENTS,STRIPE_WEBHOOK_API_VERSIONS} from './stripe-verification.mjs';
-export const PRODUCTION_REVISION='centralized-production-card-v3';
+export const PRODUCTION_REVISION='centralized-production-card-v4';
 const effectiveKey=env=>env.CENTRALIZED_STRIPE_SECRET_KEY||env.STRIPE_SECRET_KEY;
 const apiOrigin='https://api.stripe.com/v1/',webhookURL='https://ygvoice-contact.andyelft.workers.dev/api/donations/stripe/webhook';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -28,15 +28,31 @@ export function stripeCredentialKind(value){
  for(const [prefix,kind] of [['sk_live_','standard_live'],['rk_live_','restricted_live'],['sk_test_','standard_test'],['rk_test_','restricted_test']])if(value.startsWith(prefix)&&/^\S+$/.test(value)&&value.length>prefix.length)return kind;
  return 'unrecognized';
 }
+export function safeProductionError(value,env={}){
+ let text=typeof value==='string'?value:'Operation failed before a diagnostic response.';
+ for(const name of ['STRIPE_SECRET_KEY','CENTRALIZED_STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','RESEND_API_KEY'])if(typeof env[name]==='string'&&env[name])text=text.replaceAll(env[name],'[redacted]');
+ return text.replace(/\b(?:sk|rk|pk)_(?:live|test)_[^\s"'<>]+/g,'[redacted-key]').replace(/\bwhsec_[^\s"'<>]+/g,'[redacted-secret]').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[redacted-email]').slice(0,700);
+}
 const liveCredential=value=>['standard_live','restricted_live'].includes(stripeCredentialKind(value));
 async function api(env,path,send=fetch,options={}){
  if(!liveCredential(effectiveKey(env)))throw Error('Live Stripe credential required.');
- const r=await send(apiOrigin+path,{...options,redirect:'error',headers:{Authorization:'Bearer '+effectiveKey(env),'Stripe-Version':STRIPE_API_VERSION,...options.headers},signal:AbortSignal.timeout(15000)});if(!r.ok){const error=new Error('Stripe verification failed.');error.httpStatus=r.status;throw error;}return r.json();
+ const r=await send(apiOrigin+path,{...options,redirect:'manual',headers:{Authorization:'Bearer '+effectiveKey(env),'Stripe-Version':STRIPE_API_VERSION,...options.headers},signal:AbortSignal.timeout(15000)});if(!r.ok){const error=new Error('Stripe verification failed.');error.httpStatus=r.status;throw error;}return r.json();
 }
 export async function productionPreflight(env,send=fetch){
- const report={integrationRevision:PRODUCTION_REVISION,mode:'live',credentialKind:stripeCredentialKind(effectiveKey(env)),credentialSource:env.CENTRALIZED_STRIPE_SECRET_KEY?'centralized_secret':'existing_project_secret',verificationErrors:[],liveCheckoutEnabled:false,available:false,accountId:null,accountMatched:false,liveKeyVerified:false,checkoutPermissionProbePassed:false,cardCapabilityVerified:false,cardConfigurationVerified:false,walletRestrictionsVerified:false,webhookConfigured:false,webhookSecretPresent:/^whsec_\S+$/.test(env.STRIPE_WEBHOOK_SECRET||''),signedWebhookProbeVerified:false,actualLiveEventObserved:false,methods:{},requiresApproval:true};
+ const report={integrationRevision:PRODUCTION_REVISION,mode:'live',credentialKind:stripeCredentialKind(effectiveKey(env)),credentialSource:env.CENTRALIZED_STRIPE_SECRET_KEY?'centralized_secret':'existing_project_secret',verificationErrors:[],stripeRequests:[],liveCheckoutEnabled:false,available:false,accountId:null,accountMatched:false,liveKeyVerified:false,checkoutPermissionProbePassed:false,cardCapabilityVerified:false,cardConfigurationVerified:false,walletRestrictionsVerified:false,webhookConfigured:false,webhookSecretPresent:/^whsec_\S+$/.test(env.STRIPE_WEBHOOK_SECRET||''),signedWebhookProbeVerified:false,actualLiveEventObserved:false,methods:{},requiresApproval:true};
  if(!liveCredential(effectiveKey(env)))return report;
- const check=async(name,path)=>{try{return await api(env,path,send);}catch(error){report.verificationErrors.push({check:name,reason:error.httpStatus===401?'authentication_rejected':error.httpStatus===403?'permission_denied':'provider_or_network_error',...(Number.isInteger(error.httpStatus)?{httpStatus:error.httpStatus}:{})});return null;}};
+ const tracedSend=async(url,options)=>{
+  const trace={method:options.method||'GET',endpoint:url,httpStatus:null,stripeRequestId:null,...(options.body==='mode=ygv_invalid_permission_probe'?{nonfinancialPermissionProbe:true}:{} )};
+  report.stripeRequests.push(trace);
+  try{
+   const response=await send(url,options);trace.httpStatus=response.status;
+   const id=response.headers.get('request-id');trace.stripeRequestId=/^req_[A-Za-z0-9]+$/.test(id||'')?id:null;
+   if(!response.ok){try{const value=await response.clone().json(),e=value?.error;if(e&&typeof e==='object')trace.stripeError={...Object.fromEntries(['type','code','param'].filter(k=>typeof e[k]==='string'&&/^[A-Za-z0-9_.\[\]-]{1,160}$/.test(e[k])).map(k=>[k,e[k]])),...(typeof e.message==='string'?{message:safeProductionError(e.message,env)}:{})};}catch{trace.responseFormat='non_json_error';}}
+   return response;
+  }catch(error){trace.workerOrNetworkError={name:typeof error?.name==='string'?error.name.slice(0,60):'Error',message:safeProductionError(error?.message,env)};throw error;}
+ };
+
+ const check=async(name,path)=>{try{return await api(env,path,tracedSend);}catch(error){report.verificationErrors.push({check:name,reason:error.httpStatus===401?'authentication_rejected':error.httpStatus===403?'permission_denied':'provider_or_network_error',...(Number.isInteger(error.httpStatus)?{httpStatus:error.httpStatus}:{})});return null;}};
  const account=await check('account_identity','account');if(!account)return report;
  if(!/^acct_[A-Za-z0-9]+$/.test(account.id||'')){report.verificationErrors.push({check:'account_identity',reason:'unexpected_account_response'});return report;}
  report.accountId=account.id;report.accountMatched=account.id===env.CENTRALIZED_STRIPE_ACCOUNT_ID;report.cardCapabilityVerified=account.charges_enabled===true&&account.capabilities?.card_payments==='active';
@@ -45,7 +61,7 @@ export async function productionPreflight(env,send=fetch){
   // Intentionally invalid mode and no line items: Stripe cannot create a Session.
   // An authorization failure is distinct from successful access to parameter validation.
   try{
-   const probe=await send(apiOrigin+'checkout/sessions',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+effectiveKey(env),'Stripe-Version':STRIPE_API_VERSION,'Content-Type':'application/x-www-form-urlencoded'},body:'mode=ygv_invalid_permission_probe',signal:AbortSignal.timeout(15000)});
+   const probe=await tracedSend(apiOrigin+'checkout/sessions',{method:'POST',redirect:'manual',headers:{Authorization:'Bearer '+effectiveKey(env),'Stripe-Version':STRIPE_API_VERSION,'Content-Type':'application/x-www-form-urlencoded'},body:'mode=ygv_invalid_permission_probe',signal:AbortSignal.timeout(15000)});
    let value;try{value=await probe.json();}catch{}
    report.checkoutPermissionProbePassed=probe.status===400&&value?.error?.type==='invalid_request_error'&&value.error.param==='mode';
    if(!report.checkoutPermissionProbePassed)report.verificationErrors.push({check:'checkout_write_permission_probe',reason:probe.status===403?'permission_denied':'expected_validation_response_not_observed',httpStatus:probe.status});
@@ -70,22 +86,23 @@ export async function productionDonationRequest(request,env){
  if(path==='/api/donations/stripe/webhook')return productionWebhook(request,env);
  const origin=request.headers.get('Origin'),allowed=new Set((env.CONTACT_SITE_ORIGINS||'').split(',').map(x=>x.trim()).filter(x=>['https://ygvoice.org','https://www.ygvoice.org','https://aelefteriadis.github.io'].includes(x)));
  if(!origin||!allowed.has(origin))return json(403,{message:'Origin not permitted.'});
- const cors={'Access-Control-Allow-Origin':origin,Vary:'Origin'};let response;
+ const cors={'Access-Control-Allow-Origin':origin,Vary:'Origin'};let response,workerPhase='request_routing';
  try{
   if(request.method==='OPTIONS')response=new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET, POST','Access-Control-Allow-Headers':'Content-Type'}});
   else if(!['/api/donations/status','/api/donations/preflight','/api/donations/checkout'].includes(path))response=json(404,{message:'Not found.'});
   else if(!request.headers.get('CF-Connecting-IP'))response=json(403,{message:'Trusted client address required.'});
   else{
+   workerPhase='client_identity_and_durable_rate_gate';
    const rateKey=await checkoutClientHash(request.headers.get('CF-Connecting-IP'),effectiveKey(env)||env.RESEND_API_KEY);const limited=await object(env,'rate:'+rateKey).fetch(internal('rate',{operation:path.endsWith('/checkout')?'checkout':'readiness'}));
    if(!limited.ok)response=limited;
-   else if((path.endsWith('/status')||path.endsWith('/preflight'))&&request.method==='GET'){const p=await preflightWithProof(env);response=json(200,path.endsWith('/preflight')?p:{mode:'live',liveCheckoutEnabled:p.available,available:p.available,methods:p.methods});}
+   else if((path.endsWith('/status')||path.endsWith('/preflight'))&&request.method==='GET'){workerPhase='stripe_preflight_and_webhook_proof';const p=await preflightWithProof(env);response=json(200,path.endsWith('/preflight')?p:{mode:'live',liveCheckoutEnabled:p.available,available:p.available,methods:p.methods});}
    else if(path.endsWith('/checkout')&&request.method==='POST'){
     if(env.CENTRALIZED_STRIPE_LIVE_ENABLED!=='true')response=json(503,{message:'Online checkout is temporarily unavailable. Please use Other Ways to Donate.'});
     else if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))response=json(415,{message:'JSON required.'});
     else{const intent=productionIntent(JSON.parse(new TextDecoder().decode(await body(request,2048)))),p=await preflightWithProof(env);if(!p.available)response=json(503,{message:'Card checkout is not available.'});else response=await object(env,'request:'+intent.requestId).fetch(internal('checkout',intent));}
    }else response=json(405,{message:'Method not allowed.'});
   }
- }catch{response=json(503,{...(path.endsWith('/preflight')?{integrationRevision:PRODUCTION_REVISION,mode:'live',liveCheckoutEnabled:false,available:false,configurationRequiresReview:true}:{}),message:'Checkout could not be verified. No payment is confirmed.'});}
+ }catch(error){response=json(503,{...(path.endsWith('/preflight')?{integrationRevision:PRODUCTION_REVISION,mode:'live',liveCheckoutEnabled:false,available:false,configurationRequiresReview:true,workerFailure:{phase:workerPhase,name:error?.name||'Error',message:safeProductionError(error?.message,env)}}:{}),message:'Checkout could not be verified. No payment is confirmed.'});}
  const result=new Response(response.body,response);for(const[k,v]of Object.entries(cors))result.headers.set(k,v);return result;
 }
 export async function productionDonationDurable(request,env,storage,send=fetch){

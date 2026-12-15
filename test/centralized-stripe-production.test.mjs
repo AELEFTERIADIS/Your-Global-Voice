@@ -94,3 +94,13 @@ test('every server-registered project uses the same centralized native Checkout 
  const {donationRegistry}=await import('../worker/donation-registry.mjs');
  for(const d of donationRegistry){const i=productionIntent({provider:'stripe',designationId:d.kind==='project'?d.causeId:d.id,...(d.kind==='project'?{projectId:d.id}:{}),amountCents:1000,frequency:'monthly',paymentMethod:'card',requestId});const p=productionCheckoutParams(i);assert.equal(p.get('mode'),'subscription');assert.equal(p.get('metadata[designation_id]'),d.id);assert.equal(p.get('subscription_data[metadata][designation_id]'),d.id);}
 });
+
+test('preflight preserves endpoint, HTTP status and sanitized Stripe diagnostics without exposing credentials',async()=>{
+ const env={STRIPE_SECRET_KEY:'rk_live_private_fixture'},report=await productionPreflight(env,async(url,options)=>{assert.equal(options.redirect,'manual');return Response.json({error:{type:'invalid_request_error',code:'permission_denied',param:'account',message:'Denied for rk_live_private_fixture and rk_live_masked***123 and owner@example.org'}},{status:403,headers:{'Request-Id':'req_diagnosticfixture'}});});
+ assert.equal(report.stripeRequests[0].endpoint,'https://api.stripe.com/v1/account');assert.equal(report.stripeRequests[0].httpStatus,403);assert.equal(report.stripeRequests[0].stripeRequestId,'req_diagnosticfixture');assert.equal(report.stripeRequests[0].stripeError.code,'permission_denied');
+ assert.ok(!JSON.stringify(report).includes('rk_live_'));assert.ok(!JSON.stringify(report).includes('owner@example.org'));
+});
+test('a pre-response Worker failure is distinguished from a Stripe HTTP response',async()=>{
+ const report=await productionPreflight({STRIPE_SECRET_KEY:'rk_live_fixture'},async()=>{throw new TypeError('Invalid redirect value. Use follow or manual.');});
+ assert.equal(report.stripeRequests[0].httpStatus,null);assert.equal(report.stripeRequests[0].stripeRequestId,null);assert.equal(report.stripeRequests[0].workerOrNetworkError.name,'TypeError');assert.match(report.stripeRequests[0].workerOrNetworkError.message,/Invalid redirect/);
+});

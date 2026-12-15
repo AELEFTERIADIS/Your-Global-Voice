@@ -45,7 +45,7 @@ export async function createProjectSession(request, env, storage, transport = fe
 
 // Shared provider transport: legacy project and centralized checkout use the same implementation.
 export async function createHostedStripeSession(env, params, idempotencyKey, transport=fetch, apiVersion){
- const result=await transport('https://api.stripe.com/v1/checkout/sessions',{method:'POST',redirect:'error',headers:{Authorization:`Bearer ${env.STRIPE_SECRET_KEY}`,'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':idempotencyKey,...(apiVersion?{'Stripe-Version':apiVersion}:{})},body:params.toString(),signal:AbortSignal.timeout(15000)});
+ const result=await transport('https://api.stripe.com/v1/checkout/sessions',{method:'POST',redirect:'manual',headers:{Authorization:`Bearer ${env.STRIPE_SECRET_KEY}`,'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':idempotencyKey,...(apiVersion?{'Stripe-Version':apiVersion}:{})},body:params.toString(),signal:AbortSignal.timeout(15000)});
  if(!result.ok)throw Error('Stripe Checkout request failed.');
  const session=await result.json(),url=new URL(session.url);
  if(url.origin!=='https://checkout.stripe.com'||url.username||url.password||!session.id?.startsWith('cs_'))throw Error('Invalid checkout');

@@ -14,7 +14,7 @@ export async function stageCentralizedProduction({accountId,quiet=false}={}){
    const r=await fetch(base+'/api/donations/preflight',{headers:{Origin:'https://ygvoice.org'},redirect:'error',signal:AbortSignal.timeout(35000)});
    if(r.status===429){if(attempt===30)throw Error('Existing readiness rate limit persists; no configuration was changed.');console.log('Waiting 30 seconds for the existing readiness limit; continuing automatically.');await delay(30000);continue;}
    if(r.status===404)return null;
-   const value=await r.json();return ['centralized-production-card-v1','centralized-production-card-v2',PRODUCTION_REVISION].includes(value?.integrationRevision)?value:null;
+   const value=await r.json();return ['centralized-production-card-v1','centralized-production-card-v2','centralized-production-card-v3',PRODUCTION_REVISION].includes(value?.integrationRevision)?value:null;
   }
  };
  const wrangler=(args,cfg=config)=>{try{return execFileSync('npx',['--yes','wrangler@4.173.1',...args,'--config',cfg],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:240000,env:{...process.env,WRANGLER_SEND_METRICS:'false'}});}catch{throw Error('Existing Cloudflare authentication/operation failed. No credentials printed.');}};
@@ -25,7 +25,7 @@ export async function stageCentralizedProduction({accountId,quiet=false}={}){
  const dir=resolve(homedir(),'.ygvoice-production-verification','stage-'+Date.now());await mkdir(dir,{recursive:true,mode:0o700});
  await writeFile(resolve(dir,'version-before.json'),JSON.stringify(version,null,2),{mode:0o600});await writeFile(resolve(dir,'ROLLBACK.txt'),'npx wrangler@4.173.1 rollback '+before+' --config worker/wrangler.toml\n',{mode:0o600});
  if(report?.integrationRevision!==PRODUCTION_REVISION||(accountId&&bindings.find(b=>b.name==='CENTRALIZED_STRIPE_ACCOUNT_ID')?.text!==accountId)){
-  if(before!==baseline&&!['centralized-production-card-v1','centralized-production-card-v2',PRODUCTION_REVISION].includes(report?.integrationRevision))throw Error('Production version changed from audited baseline. Snapshot preserved; no overwrite attempted.');
+  if(before!==baseline&&!['centralized-production-card-v1','centralized-production-card-v2','centralized-production-card-v3',PRODUCTION_REVISION].includes(report?.integrationRevision))throw Error('Production version changed from audited baseline. Snapshot preserved; no overwrite attempted.');
   const cfg=await readFile(config,'utf8');if(!/^name = "ygvoice-contact"$/m.test(cfg)||!cfg.includes('class_name = "ContactLimits"'))throw Error('Unexpected production configuration.');
   const temp=await mkdtemp(resolve(tmpdir(),'ygv-production-stage-')),path=resolve(temp,'wrangler.toml');
   // No vars are submitted: preserve existing encrypted keys and current flags verbatim.

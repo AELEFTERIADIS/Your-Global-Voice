@@ -46,3 +46,9 @@ test('owner can correct a wrong receiving account within the same procedure with
  confirmAccount:async id=>++confirmations===1?'KEY':id,secret:async()=>'sk_live_correct_fixture',putSecret:async name=>{writes.push(name);report.accountId='acct_owner';},prepareRelease:async()=>({sourceCommit:'reviewed-commit',path:'/private/artifact'}),save:async()=>{}});
  assert.equal(result.readyForActivationApproval,true);assert.deepEqual(writes,['CENTRALIZED_STRIPE_SECRET_KEY']);assert.equal(result.activationPerformed,false);
 });
+
+test('service failures identify the exact pre-response Worker error instead of a generic configuration warning',async()=>{
+ const failure={method:'GET',endpoint:'https://api.stripe.com/v1/account',httpStatus:null,stripeRequestId:null,workerOrNetworkError:{name:'TypeError',message:'Invalid redirect value.'}};
+ const result=await runProductionProcedure({stage:async()=>({...ready(),verificationErrors:[{check:'account_identity',reason:'provider_or_network_error'}],stripeRequests:[failure]}),save:async()=>{}});
+ assert.match(result.stoppedReason,/GET https:\/\/api.stripe.com\/v1\/account/);assert.match(result.stoppedReason,/before an HTTP response/);assert.match(result.stoppedReason,/Invalid redirect value/);assert.equal(result.readyForActivationApproval,false);
+});

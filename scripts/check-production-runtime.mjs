@@ -1,0 +1,25 @@
+// Actual workerd + existing Durable Object routing, fake keys, intercepted outbound calls.
+// No Cloudflare login, deployment, resources or Stripe network requests.
+import {createRequire} from 'node:module';import {readFile,mkdtemp} from 'node:fs/promises';import {existsSync} from 'node:fs';import {resolve,dirname,join} from 'node:path';import {tmpdir} from 'node:os';import {execFileSync} from 'node:child_process';import assert from 'node:assert/strict';
+const root=resolve(import.meta.dirname,'..'),candidates=[process.env.WRANGLER_PACKAGE,...(process.env.PATH||'').split(':').map(p=>resolve(p,'../wrangler/package.json'))].filter(Boolean),pkg=candidates.find(p=>existsSync(p));
+if(!pkg)throw Error('Run with npx --yes --package=wrangler@4.173.1 node scripts/check-production-runtime.mjs');
+const require=createRequire(pkg),{Miniflare,convertV4MiniflareOptions}=require('miniflare'),directory=await mkdtemp(join(tmpdir(),'ygv-workerd-check-')),manifest=JSON.parse(await readFile(pkg,'utf8')),bin=resolve(dirname(pkg),typeof manifest.bin==='string'?manifest.bin:manifest.bin.wrangler);
+execFileSync(process.execPath,[bin,'deploy','--dry-run','--config',resolve(root,'worker/wrangler.toml'),'--outdir',directory],{cwd:root,stdio:['ignore','pipe','pipe'],env:{...process.env,WRANGLER_SEND_METRICS:'false'},timeout:180000});
+const bundle=await readFile(join(directory,'index.js'),'utf8'),config=await readFile(resolve(root,'worker/wrangler.toml'),'utf8'),date=config.match(/^compatibility_date = "([^"]+)"/m)[1],flags=JSON.parse(config.match(/^compatibility_flags = (\[[^\n]+\])/m)[1]);
+const mock=`export default {async fetch(request){const url=new URL(request.url);if(url.hostname!=='api.stripe.com')return new Response('Unexpected destination',{status:500});const headers={'request-id':'req_runtimefixture'};if(url.pathname==='/v1/account'){if(request.headers.get('Authorization')==='Bearer rk_live_redirect_fixture')return new Response('Redirect rejected',{status:302,headers:{location:'https://not-stripe.invalid/',...headers}});return Response.json({id:'acct_fixture',charges_enabled:true,capabilities:{card_payments:'active'}},{headers});}if(url.pathname==='/v1/balance')return Response.json({livemode:true},{headers});if(request.method==='POST'){const p=new URLSearchParams(await request.text());if(p.get('mode')==='ygv_invalid_permission_probe')return Response.json({error:{type:'invalid_request_error',param:'mode'}},{status:400,headers});return Response.json({id:'cs_live_legacyfixture',url:'https://checkout.stripe.com/c/pay/cs_live_legacyfixture'},{headers});}return Response.json({has_more:false,data:[]},{headers});}};`;
+async function runtime(key){return new Miniflare(convertV4MiniflareOptions({workers:[{name:'production-local',modules:true,script:bundle,compatibilityDate:date,compatibilityFlags:flags,bindings:{CONTACT_SITE_ORIGINS:'https://ygvoice.org',STRIPE_CHECKOUT_ENABLED:'true',STRIPE_SECRET_KEY:key,RESEND_API_KEY:'runtime-fixture-only',CENTRALIZED_STRIPE_ACCOUNT_ID:'acct_fixture'},durableObjects:{CONTACT_LIMITS:{className:'ContactLimits',useSQLite:true}},outboundService:'stripe-intercept'},{name:'stripe-intercept',modules:true,compatibilityDate:date,script:mock}]}));}
+const headers={Origin:'https://ygvoice.org','CF-Connecting-IP':'192.0.2.1'};
+for(const redirected of [false,true]){
+ const mf=await runtime(redirected?'rk_live_redirect_fixture':'rk_live_runtime_fixture');
+ try{
+  const response=await mf.dispatchFetch('https://test/api/donations/preflight',{headers});assert.equal(response.status,200);const result=await response.json();assert.equal(result.liveCheckoutEnabled,false);
+  if(redirected){assert.equal(result.stripeRequests[0].httpStatus,302);assert.equal(result.verificationErrors[0].httpStatus,302);assert.equal(result.accountId,null);}
+  else{
+   assert.equal(result.accountId,'acct_fixture');assert.equal(result.accountMatched,true);assert.equal(result.liveKeyVerified,true);assert.deepEqual(result.verificationErrors,[]);assert.deepEqual(result.stripeRequests.map(x=>x.httpStatus),[200,200,400,200,200]);assert.ok(result.stripeRequests.every(x=>x.stripeRequestId==='req_runtimefixture'));
+   const legacy=await mf.dispatchFetch('https://test/api/projects/dignity/checkout',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({amountCents:1000,requestId:'00000000-0000-4000-8000-000000000001'})});assert.equal(legacy.status,200);assert.equal((await legacy.json()).url,'https://checkout.stripe.com/c/pay/cs_live_legacyfixture');
+   const off=await mf.dispatchFetch('https://test/api/donations/checkout',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:'{}'});assert.equal(off.status,503);
+   assert.equal((await mf.dispatchFetch('https://test/api/donations/preflight',{headers:{...headers,Origin:'https://evil.invalid'}})).status,403);
+  }
+ }finally{await mf.dispose();}
+}
+console.log(JSON.stringify({runtime:'workerd',compatibilityDate:date,centralizedRouting:'passed',legacyProjectRouting:'passed',stripeFetchReached:'intercepted_fixture_only',redirectsNotFollowed:true,liveActivation:false}));

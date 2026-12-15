@@ -31,6 +31,8 @@ jobs:
           node-version: '24'
       - name: Validate generated pages and server behavior
         run: npm test
+      - name: Verify production Workers runtime compatibility without provider requests
+        run: npx --yes --package=wrangler@4.173.1 node scripts/check-production-runtime.mjs
       - name: Prepare public-only website artifact
         env:
           CONTACT_API_ORIGIN: https://ygvoice-contact.andyelft.workers.dev

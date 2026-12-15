@@ -3,7 +3,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';import {realpathSync} 
 import {resolve} from 'node:path';import {homedir} from 'node:os';import {fileURLToPath} from 'node:url';
 import {createInterface} from 'node:readline/promises';import {Writable} from 'node:stream';import {execFileSync} from 'node:child_process';import {randomUUID} from 'node:crypto';import {setTimeout as delay} from 'node:timers/promises';
 import {stageCentralizedProduction} from './stage-centralized-production.mjs';import {activeVersion} from './prepare-existing-donation-readiness.mjs';
-import {pendingProductionActions} from './production-readiness-policy.mjs';import {STRIPE_TEST_EVENTS} from '../worker/stripe-verification.mjs';import {preparePages} from './prepare-pages.mjs';
+import {pendingProductionActions,serviceFailureSummary} from './production-readiness-policy.mjs';import {STRIPE_TEST_EVENTS} from '../worker/stripe-verification.mjs';import {preparePages} from './prepare-pages.mjs';
 const base='https://ygvoice-contact.andyelft.workers.dev',webhook=base+'/api/donations/stripe/webhook',root=resolve(import.meta.dirname,'..');
 export async function runProductionProcedure(io){
  let report,signingSecret,releasePrepared=false,releaseArtifact;const completed=[];
@@ -17,7 +17,7 @@ export async function runProductionProcedure(io){
     if(!/^(?:sk|rk)_live_\S+$/.test(key||''))return finish('A live credential was not supplied. Existing credentials preserved.');
     await io.putSecret('CENTRALIZED_STRIPE_SECRET_KEY',key);completed.push('Dedicated live credential stored; existing project key untouched.');report=await io.refresh();continue;
    }
-   if(actions.includes('service_verification'))return finish('Existing production service could not be verified. No further settings changed.');
+   if(actions.includes('service_verification'))return finish(serviceFailureSummary(report));
    if(actions.includes('credential_permissions_or_provider_access')){
     if(!await io.dashboard({kind:'permissions',errors:report.verificationErrors}))return finish('Paused for provider access/permissions.');
     report=await io.refresh();continue;
