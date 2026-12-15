@@ -35,3 +35,24 @@ test('sanitized report distinguishes settled 3DS from authenticated 3DS and omit
  assert.equal(report.cases.find(x=>x.case==='card-3ds').authenticationVerified,true);
  assert.equal(report.cases.find(x=>x.case==='card-decline').status,'unexpected_settlement_in_decline_case');
 });
+
+test('card-only verification excludes pending ACH, PayPal and wallets without removing their saved evidence',async()=>{
+ const {verificationCases,cardLaunchEvidence}=await import('../scripts/run-stripe-sandbox-verification.mjs');
+ const selected=verificationCases(true);
+ assert.ok(selected.every(x=>x.provider==='stripe'&&x.paymentMethod==='card'&&!['apple_pay','google_pay'].includes(x.interaction)));
+ assert.ok(selected.some(x=>x.id==='monthly-card'));
+ const state={runId:crypto.randomUUID(),cases:{'animals-ach':{status:'ACH_pending_not_passed'}}};
+ for(const item of selected)state.cases[item.id]={evidence:{settled:true,renewalVerified:item.frequency==='monthly',disputeVerified:item.interaction==='dispute'}};
+ const before=structuredClone(state);
+ assert.deepEqual(cardLaunchEvidence(state).missing,['3ds_authentication','card_decline','signed_card_refund']);
+ assert.deepEqual(state,before);
+ state.cases['card-3ds'].authenticationVerified=true;
+ state.cases['card-decline'].declineVerified=true;
+ state.cases['mission-card'].refundVerified=true;
+ const gate=cardLaunchEvidence(state);
+ assert.equal(gate.localRunEvidenceComplete,true);
+ assert.equal(gate.liveActivationReady,false);
+ assert.equal(gate.liveCheckoutEnabled,false);
+});
+
+test('card-only gateway rejects ACH and PayPal without forwarding provider requests',async t=>{let calls=[];const fields={donation_designations:['id','kind','name','cause_id'],donations:['id','request_id','designation_id','provider','amount_cents','currency','status','checkout_reference','created_at'],donation_events:['id','donation_id','provider','provider_event_id','event_type','occurred_at','received_at']};const ready={readinessVersion:'donation-readiness-v1',testMode:true,constraints:{verified:true,mismatches:[]},schema:{compatibleWithExistingAdapter:true,tables:Object.fromEntries(Object.entries(fields).map(([name,columns])=>[name,{columns,missingRequiredColumns:[]}]))},providers:{stripe:{state:'authenticated',checkoutCreationVerified:false,testModeVerified:true,accountIdentityVerified:true,accountId:'acct_1UPjs98UB0tJCYmG'},paypal:{state:'authenticated',checkoutCreationVerified:false}}};const token='admin-private-fixture-'.repeat(3);const send=async(url,options)=>{calls.push({url,options});assert.equal(options.headers.Authorization,'Bearer '+token);assert.equal(new URL(url).origin,'https://ygvoice-donations-test.andyelft.workers.dev');return Response.json(ready);};const server=await createDonationReviewServer({token,send,cardOnly:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));const base='http://127.0.0.1:'+server.address().port;const page=await fetch(base+'/donate.html'),html=await page.text();assert.ok(html.includes('name="ygv-donation-api"'));assert.ok(!html.includes(token));const status=await (await fetch(base+'/api/donations/status')).json();assert.equal(status.liveCheckoutEnabled,false);assert.deepEqual(status.methods,{card:['once','monthly']});for(const body of [{provider:'paypal'},{provider:'stripe',paymentMethod:'ach'}]){const denied=await fetch(base+'/api/donations/checkout',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify(body)});assert.equal(denied.status,403);} const foreign=await fetch(base+'/api/donations/checkout',{method:'POST',headers:{Origin:'https://attacker.example','Content-Type':'application/json'},body:'{}'});assert.equal(foreign.status,403);assert.equal(calls.length,1);});

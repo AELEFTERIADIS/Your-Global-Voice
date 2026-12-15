@@ -16,7 +16,7 @@ function selection(button){
 }
 function supported(button){try{const s=selection(button);return status.available&&status.mode==='sandbox'&&status.methods[s.method]?.includes(s.frequency);}catch{return false;}}
 function refresh(){
- const element=root();if(configuration&&element){const ach=element.querySelector('[name="md-method"][value="ach"]');if(ach){const enabled=status.available&&status.methods.ach?.length>0;ach.disabled=!enabled;const note=ach.closest('label').querySelector('small');if(note)note.hidden=!!enabled;}}
+ const element=root();if(configuration&&element){for(const radio of element.querySelectorAll('[name="md-method"],[name="giving-method"]'))radio.disabled=!status.available||!status.methods[radio.value]?.length;const ach=element.querySelector('[name="md-method"][value="ach"]');if(ach){const enabled=status.available&&status.methods.ach?.length>0;ach.disabled=!enabled;const note=ach.closest('label').querySelector('small');if(note)note.hidden=!!enabled;}}
  const button=document.querySelector('.md-donate');if(button&&configuration)button.disabled=busy||!supported(button);
 }
 async function request(path,data){const url=new URL(path,new URL(configuration.content.endsWith('/')?configuration.content:configuration.content+'/',location.href));const response=await fetch(url,{method:data?'POST':'GET',credentials:'same-origin',redirect:'error',headers:data?{'Content-Type':'application/json'}:{},...(data?{body:JSON.stringify(data)}:{})});let value;try{value=await response.json();}catch{throw Error('Checkout service returned an unreadable response. No payment is confirmed.');}if(!response.ok)throw Error(typeof value.message==='string'?value.message:'Checkout could not be started. Please keep your selections and try again.');return value;}

@@ -15,3 +15,9 @@ Stripe supports sandbox one-time/monthly card and ACH Checkout; eligible Apple P
 Local regression and browser tests use simulated providers and do not establish real remote payment success. The consolidated runner reports actual remaining sandbox evidence and manual gates. Native iPhone Safari and actual remote payment outcomes remain unverified until performed in the appropriate environment. A public live API gateway, production receiving-account authorization and explicit final activation approval remain release requirements. This implementation must not be represented as accepting live donations.
 
 Production Worker configuration, approved page designs and existing infrastructure are preserved. Old untracked standalone Stripe Worker drafts are excluded from this release. Do not delete redundant cloud resources until their bindings, traffic and data have been independently checked.
+
+## Card-only resume
+
+`node scripts/complete-donation-sandbox.mjs --card-only` requires the existing run `d27fceb5-52fe-4989-b13f-81337c4b75dc`. It does not upgrade/deploy, apply migrations, or configure PayPal webhooks. Successful card Sessions are checked for existing evidence rather than recreated; ACH, wallets and PayPal are excluded from this run and their saved records remain intact. The private gateway advertises/enforces card-only requests. The full multi-method activation report remains separate from the card-only local evidence checklist.
+
+A settled decline case is retained as an anomaly, not a pass, and is not automatically charged again. A settled 3DS case is rechecked for actual authenticated Charge evidence, not assumed authenticated. If those checks remain unresolved, this runner reports blockers rather than silently replacing the Sessions. Unverified hosted-wallet availability still requires explicit verification/restriction before a production card-only release. No live switch is included.
