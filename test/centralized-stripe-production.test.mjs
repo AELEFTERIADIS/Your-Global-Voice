@@ -84,3 +84,13 @@ test('credential diagnostics recognize restricted live keys without replacing se
  assert.ok(!JSON.stringify(report).includes('rk_live_fixture'));
  const paused=await productionPreflight({STRIPE_SECRET_KEY:'sk_test_fixture'},()=>assert.fail('test key must not call production API'));assert.equal(paused.credentialKind,'standard_test');assert.equal(paused.liveKeyVerified,false);
 });
+
+test('a dedicated centralized credential never replaces the existing legacy project credential',async()=>{
+ const env={STRIPE_SECRET_KEY:'sk_test_existing_project',CENTRALIZED_STRIPE_SECRET_KEY:'rk_live_centralized_fixture',CENTRALIZED_STRIPE_ACCOUNT_ID:'acct_fixture'};
+ const report=await productionPreflight(env,async(url,options)=>{assert.equal(options.headers.Authorization,'Bearer rk_live_centralized_fixture');if(options.method==='POST')return Response.json({error:{type:'invalid_request_error',param:'mode'}},{status:400});if(url.endsWith('/account'))return Response.json({id:'acct_fixture',charges_enabled:true,capabilities:{card_payments:'active'}});if(url.endsWith('/balance'))return Response.json({livemode:true});return Response.json({has_more:false,data:[]});});
+ assert.equal(report.liveKeyVerified,true);assert.equal(report.credentialSource,'centralized_secret');assert.equal(env.STRIPE_SECRET_KEY,'sk_test_existing_project');assert.ok(!JSON.stringify(report).includes('rk_live_centralized_fixture'));
+});
+test('every server-registered project uses the same centralized native Checkout contract without new payment routes',async()=>{
+ const {donationRegistry}=await import('../worker/donation-registry.mjs');
+ for(const d of donationRegistry){const i=productionIntent({provider:'stripe',designationId:d.kind==='project'?d.causeId:d.id,...(d.kind==='project'?{projectId:d.id}:{}),amountCents:1000,frequency:'monthly',paymentMethod:'card',requestId});const p=productionCheckoutParams(i);assert.equal(p.get('mode'),'subscription');assert.equal(p.get('metadata[designation_id]'),d.id);assert.equal(p.get('subscription_data[metadata][designation_id]'),d.id);}
+});

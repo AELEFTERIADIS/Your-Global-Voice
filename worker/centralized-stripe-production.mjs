@@ -2,6 +2,8 @@
 import {createHostedStripeSession,checkoutClientHash} from './project-checkout.mjs';
 import {resolveDesignation,donationRegistry} from './donation-registry.mjs';
 import {verifyStripeSignature,STRIPE_API_VERSION,STRIPE_TEST_EVENTS,STRIPE_WEBHOOK_API_VERSIONS} from './stripe-verification.mjs';
+export const PRODUCTION_REVISION='centralized-production-card-v3';
+const effectiveKey=env=>env.CENTRALIZED_STRIPE_SECRET_KEY||env.STRIPE_SECRET_KEY;
 const apiOrigin='https://api.stripe.com/v1/',webhookURL='https://ygvoice-contact.andyelft.workers.dev/api/donations/stripe/webhook';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const ref=x=>typeof x==='string'?x:x?.id;
@@ -28,12 +30,12 @@ export function stripeCredentialKind(value){
 }
 const liveCredential=value=>['standard_live','restricted_live'].includes(stripeCredentialKind(value));
 async function api(env,path,send=fetch,options={}){
- if(!liveCredential(env.STRIPE_SECRET_KEY))throw Error('Live Stripe credential required.');
- const r=await send(apiOrigin+path,{...options,redirect:'error',headers:{Authorization:'Bearer '+env.STRIPE_SECRET_KEY,'Stripe-Version':STRIPE_API_VERSION,...options.headers},signal:AbortSignal.timeout(15000)});if(!r.ok){const error=new Error('Stripe verification failed.');error.httpStatus=r.status;throw error;}return r.json();
+ if(!liveCredential(effectiveKey(env)))throw Error('Live Stripe credential required.');
+ const r=await send(apiOrigin+path,{...options,redirect:'error',headers:{Authorization:'Bearer '+effectiveKey(env),'Stripe-Version':STRIPE_API_VERSION,...options.headers},signal:AbortSignal.timeout(15000)});if(!r.ok){const error=new Error('Stripe verification failed.');error.httpStatus=r.status;throw error;}return r.json();
 }
 export async function productionPreflight(env,send=fetch){
- const report={integrationRevision:'centralized-production-card-v2',mode:'live',credentialKind:stripeCredentialKind(env.STRIPE_SECRET_KEY),verificationErrors:[],liveCheckoutEnabled:false,available:false,accountId:null,accountMatched:false,liveKeyVerified:false,checkoutPermissionProbePassed:false,cardCapabilityVerified:false,cardConfigurationVerified:false,walletRestrictionsVerified:false,webhookConfigured:false,webhookSecretPresent:/^whsec_\S+$/.test(env.STRIPE_WEBHOOK_SECRET||''),signedWebhookProbeVerified:false,actualLiveEventObserved:false,methods:{},requiresApproval:true};
- if(!liveCredential(env.STRIPE_SECRET_KEY))return report;
+ const report={integrationRevision:PRODUCTION_REVISION,mode:'live',credentialKind:stripeCredentialKind(effectiveKey(env)),credentialSource:env.CENTRALIZED_STRIPE_SECRET_KEY?'centralized_secret':'existing_project_secret',verificationErrors:[],liveCheckoutEnabled:false,available:false,accountId:null,accountMatched:false,liveKeyVerified:false,checkoutPermissionProbePassed:false,cardCapabilityVerified:false,cardConfigurationVerified:false,walletRestrictionsVerified:false,webhookConfigured:false,webhookSecretPresent:/^whsec_\S+$/.test(env.STRIPE_WEBHOOK_SECRET||''),signedWebhookProbeVerified:false,actualLiveEventObserved:false,methods:{},requiresApproval:true};
+ if(!liveCredential(effectiveKey(env)))return report;
  const check=async(name,path)=>{try{return await api(env,path,send);}catch(error){report.verificationErrors.push({check:name,reason:error.httpStatus===401?'authentication_rejected':error.httpStatus===403?'permission_denied':'provider_or_network_error',...(Number.isInteger(error.httpStatus)?{httpStatus:error.httpStatus}:{})});return null;}};
  const account=await check('account_identity','account');if(!account)return report;
  if(!/^acct_[A-Za-z0-9]+$/.test(account.id||'')){report.verificationErrors.push({check:'account_identity',reason:'unexpected_account_response'});return report;}
@@ -43,7 +45,7 @@ export async function productionPreflight(env,send=fetch){
   // Intentionally invalid mode and no line items: Stripe cannot create a Session.
   // An authorization failure is distinct from successful access to parameter validation.
   try{
-   const probe=await send(apiOrigin+'checkout/sessions',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+env.STRIPE_SECRET_KEY,'Stripe-Version':STRIPE_API_VERSION,'Content-Type':'application/x-www-form-urlencoded'},body:'mode=ygv_invalid_permission_probe',signal:AbortSignal.timeout(15000)});
+   const probe=await send(apiOrigin+'checkout/sessions',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+effectiveKey(env),'Stripe-Version':STRIPE_API_VERSION,'Content-Type':'application/x-www-form-urlencoded'},body:'mode=ygv_invalid_permission_probe',signal:AbortSignal.timeout(15000)});
    let value;try{value=await probe.json();}catch{}
    report.checkoutPermissionProbePassed=probe.status===400&&value?.error?.type==='invalid_request_error'&&value.error.param==='mode';
    if(!report.checkoutPermissionProbePassed)report.verificationErrors.push({check:'checkout_write_permission_probe',reason:probe.status===403?'permission_denied':'expected_validation_response_not_observed',httpStatus:probe.status});
@@ -61,7 +63,7 @@ async function body(request,limit){const reader=request.body?.getReader();if(!re
 async function digest(value){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');}
 function object(env,name){return env.CONTACT_LIMITS.get(env.CONTACT_LIMITS.idFromName('central-donation:'+name));}
 const internal=(path,value)=>new Request('https://internal/donation/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});
-async function proofTag(env){return digest((env.STRIPE_SECRET_KEY||'')+'\n'+(env.STRIPE_WEBHOOK_SECRET||'')+'\n'+(env.CENTRALIZED_STRIPE_ACCOUNT_ID||''));}
+async function proofTag(env){return digest((effectiveKey(env)||'')+'\n'+(env.STRIPE_WEBHOOK_SECRET||'')+'\n'+(env.CENTRALIZED_STRIPE_ACCOUNT_ID||''));}
 async function preflightWithProof(env){const report=await productionPreflight(env);const proof=await (await object(env,'webhook-proof').fetch(internal('proof-read',{}))).json();report.signedWebhookProbeVerified=proof.tag===await proofTag(env);report.actualLiveEventObserved=report.signedWebhookProbeVerified&&proof.liveEventObserved===true;const eligible=report.accountMatched&&report.liveKeyVerified&&report.checkoutPermissionProbePassed&&report.cardCapabilityVerified&&report.cardConfigurationVerified&&report.walletRestrictionsVerified&&report.webhookConfigured&&report.webhookSecretPresent&&report.signedWebhookProbeVerified;report.readyForActivationApproval=eligible;report.available=eligible&&env.CENTRALIZED_STRIPE_LIVE_ENABLED==='true';report.liveCheckoutEnabled=report.available;report.methods=report.available?{card:['once','monthly']}:{};return report;}
 export async function productionDonationRequest(request,env){
  const path=new URL(request.url).pathname;
@@ -74,7 +76,7 @@ export async function productionDonationRequest(request,env){
   else if(!['/api/donations/status','/api/donations/preflight','/api/donations/checkout'].includes(path))response=json(404,{message:'Not found.'});
   else if(!request.headers.get('CF-Connecting-IP'))response=json(403,{message:'Trusted client address required.'});
   else{
-   const rateKey=await checkoutClientHash(request.headers.get('CF-Connecting-IP'),env.STRIPE_SECRET_KEY);const limited=await object(env,'rate:'+rateKey).fetch(internal('rate',{}));
+   const rateKey=await checkoutClientHash(request.headers.get('CF-Connecting-IP'),effectiveKey(env)||env.RESEND_API_KEY);const limited=await object(env,'rate:'+rateKey).fetch(internal('rate',{operation:path.endsWith('/checkout')?'checkout':'readiness'}));
    if(!limited.ok)response=limited;
    else if((path.endsWith('/status')||path.endsWith('/preflight'))&&request.method==='GET'){const p=await preflightWithProof(env);response=json(200,path.endsWith('/preflight')?p:{mode:'live',liveCheckoutEnabled:p.available,available:p.available,methods:p.methods});}
    else if(path.endsWith('/checkout')&&request.method==='POST'){
@@ -83,12 +85,12 @@ export async function productionDonationRequest(request,env){
     else{const intent=productionIntent(JSON.parse(new TextDecoder().decode(await body(request,2048)))),p=await preflightWithProof(env);if(!p.available)response=json(503,{message:'Card checkout is not available.'});else response=await object(env,'request:'+intent.requestId).fetch(internal('checkout',intent));}
    }else response=json(405,{message:'Method not allowed.'});
   }
- }catch{response=json(503,{...(path.endsWith('/preflight')?{integrationRevision:'centralized-production-card-v2',mode:'live',liveCheckoutEnabled:false,available:false,configurationRequiresReview:true}:{}),message:'Checkout could not be verified. No payment is confirmed.'});}
+ }catch{response=json(503,{...(path.endsWith('/preflight')?{integrationRevision:PRODUCTION_REVISION,mode:'live',liveCheckoutEnabled:false,available:false,configurationRequiresReview:true}:{}),message:'Checkout could not be verified. No payment is confirmed.'});}
  const result=new Response(response.body,response);for(const[k,v]of Object.entries(cors))result.headers.set(k,v);return result;
 }
 export async function productionDonationDurable(request,env,storage,send=fetch){
  const path=new URL(request.url).pathname,data=await request.json();
- if(path.endsWith('/rate')){const now=Date.now();let rate=await storage.get('central-rate');if(!rate||now-rate.start>=900000)rate={start:now,count:0};rate.count++;await storage.put('central-rate',rate);return rate.count>15?json(429,{message:'Please wait before retrying.'}):json(200,{allowed:true});}
+ if(path.endsWith('/rate')){const key='central-rate:'+ (data.operation==='checkout'?'checkout':'readiness'),limit=data.operation==='checkout'?15:60,now=Date.now();let rate=await storage.get(key);if(!rate||now-rate.start>=900000)rate={start:now,count:0};rate.count++;await storage.put(key,rate);return rate.count>limit?json(429,{message:'Please wait before retrying.'}):json(200,{allowed:true});}
  if(path.endsWith('/proof-read'))return json(200,await storage.get('central-proof')||{tag:null,liveEventObserved:false});
  if(path.endsWith('/proof-write')){const old=await storage.get('central-proof');await storage.put('central-proof',{tag:data.tag,liveEventObserved:data.liveEventObserved===true||(old?.tag===data.tag&&old?.liveEventObserved===true)});return json(200,{received:true});}
  if(path.endsWith('/event')){const old=await storage.get('central-event');if(old)return json(200,{duplicate:true});await storage.put('central-event',data);return json(200,{received:true});}
@@ -98,7 +100,7 @@ export async function productionDonationDurable(request,env,storage,send=fetch){
  if(saved&&(saved.fingerprint!==fingerprint||saved.accountId!==env.CENTRALIZED_STRIPE_ACCOUNT_ID))return json(409,{message:'This request ID belongs to different selections.'});
  if(!saved){saved={fingerprint,accountId:env.CENTRALIZED_STRIPE_ACCOUNT_ID,startedAt:Date.now()};await storage.put('central-attempt',saved);}
  if(!saved.sessionId&&Date.now()-saved.startedAt>23*60*60*1000)return json(409,{message:'Preserve this request ID and contact support before retrying.'});
- const session=saved.sessionId?await api(env,'checkout/sessions/'+saved.sessionId,send):await createHostedStripeSession(env,productionCheckoutParams(intent),'ygv-centralized-live:'+intent.requestId,send,STRIPE_API_VERSION);
+ const session=saved.sessionId?await api(env,'checkout/sessions/'+saved.sessionId,send):await createHostedStripeSession({...env,STRIPE_SECRET_KEY:effectiveKey(env)},productionCheckoutParams(intent),'ygv-centralized-live:'+intent.requestId,send,STRIPE_API_VERSION);
  if(session.livemode!==true||!/^cs_live_[A-Za-z0-9]+$/.test(session.id||'')||session.amount_total!==intent.amountCents||session.currency!=='usd'||session.mode!==(intent.frequency==='monthly'?'subscription':'payment')||JSON.stringify(metadataIntent(session.metadata))!==fingerprint)throw Error('Hosted Session differs.');
  if(!saved.sessionId){saved.sessionId=session.id;await storage.put('central-attempt',saved);}
  if(session.status!=='open')return json(409,{message:'This checkout has already completed or expired. Do not repeat payment without checking its status.'});
