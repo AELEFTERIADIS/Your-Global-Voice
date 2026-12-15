@@ -95,7 +95,7 @@ test('Pages workflow connects the confirmed production Worker and isolates its p
     assert.ok(donate.includes(`connect-src 'self' ${origin}`));
     assert.ok(donate.includes(`name="ygv-donation-api" data-mode="live" content="${origin}/api/donations"`));
     const { pagesFiles } = await import('../scripts/prepare-pages.mjs');
-    for (const file of pagesFiles.filter(file => !['donate.html','contact.html', 'get-involved.html', 'projects.html', 'animal-welfare.html','environmental-protection.html'].includes(file))) {
+    for (const file of pagesFiles.filter(file => !['donation-thank-you.html','donate.html','contact.html', 'get-involved.html', 'projects.html', 'animal-welfare.html','environmental-protection.html'].includes(file))) {
       assert.ok(!(await readFile(join(temp, 'pages', file), 'utf8')).includes(origin));
     }
   } finally { await rm(temp, { recursive: true, force: true }); }
@@ -103,9 +103,10 @@ test('Pages workflow connects the confirmed production Worker and isolates its p
 
 test('all three configured website origins receive exact CORS headers for initialization, preflight and submission', async () => {
   const config = await readFile(new URL('../worker/wrangler.toml', import.meta.url), 'utf8');
-  const origins = config.match(/^CONTACT_SITE_ORIGINS = "([^"]+)"$/m)[1];
+  assert.match(config, /^keep_vars = true$/m);
+  assert.doesNotMatch(config, /^\[vars\]$/m);
   const expected = ['https://aelefteriadis.github.io', 'https://ygvoice.org', 'https://www.ygvoice.org'];
-  assert.deepEqual(origins.split(','), expected);
+  const origins = expected.join(',');
   let forwarded = 0;
   const env = { CONTACT_SITE_ORIGINS: origins, RESEND_API_KEY: 'simulated-only', CONTACT_MAIL_FROM: 'info@ygvoice.org', CONTACT_LIMITS: { idFromName: name => name, get: () => ({ fetch: async request => { forwarded++; return Response.json(request.method === 'POST' ? { accepted: true } : { available: true, token: 'simulated-only' }); } }) } };
   for (const origin of expected) {

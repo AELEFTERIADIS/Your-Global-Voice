@@ -51,3 +51,6 @@ document.addEventListener('click',async event=>{
   }else location.assign(target.href);
  }catch(error){try{if(paypalWindow&&!paypalWindow.closed&&paypalWindow.location.href==='about:blank')paypalWindow.close();}catch{}announce(error.message);}finally{busy=false;refresh();}
 },true);
+
+// Support the return URL of checkouts created before the confirmation page existed.
+if(expectedMode==='live'&&new URLSearchParams(location.search).get('checkout')==='returned')location.replace('donation-thank-you.html');

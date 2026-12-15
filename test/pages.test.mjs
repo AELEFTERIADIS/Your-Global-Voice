@@ -13,7 +13,7 @@ test('Pages artifact preserves all pages, excludes private files, and works unde
   await preparePages(destination);
   assert.deepEqual((await readdir(destination)).sort(), [...pagesFiles, ...assets, 'causes.html', '.nojekyll'].sort());
   assert.equal(await readFile(join(destination, 'causes.html'),'utf8'),await readFile(join(destination, 'purposes.html'),'utf8'));
-  for (const file of pagesFiles) {
+  for (const file of [...pagesFiles, ...assets.filter(file => file.endsWith('.html'))]) {
     const html = await readFile(join(destination, file), 'utf8');
     const source = await readFile(new URL(`../public/${file}`, import.meta.url), 'utf8');
     assert.match(html, /http-equiv="Content-Security-Policy"/);
@@ -27,7 +27,7 @@ test('Pages artifact preserves all pages, excludes private files, and works unde
   }
   assert.match(await readFile(join(destination, 'contact.html'), 'utf8'), /name="ygv-hosting" content="static"/);
   assert.match(await readFile(join(destination, 'contact.js'), 'utf8'), /ygv-hosting/);
-  for (const asset of assets) assert.deepEqual(await readFile(join(destination, asset)), await readFile(new URL(`../public/${asset}`, import.meta.url)));
+  for (const asset of assets.filter(file => !file.endsWith('.html'))) assert.deepEqual(await readFile(join(destination, asset)), await readFile(new URL(`../public/${asset}`, import.meta.url)));
 });
 
 test('Pages preparation refuses to overwrite existing work', async (t) => {

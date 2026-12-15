@@ -104,3 +104,16 @@ test('a pre-response Worker failure is distinguished from a Stripe HTTP response
  const report=await productionPreflight({STRIPE_SECRET_KEY:'rk_live_fixture'},async()=>{throw new TypeError('Invalid redirect value. Use follow or manual.');});
  assert.equal(report.stripeRequests[0].httpStatus,null);assert.equal(report.stripeRequests[0].stripeRequestId,null);assert.equal(report.stripeRequests[0].workerOrNetworkError.name,'TypeError');assert.match(report.stripeRequests[0].workerOrNetworkError.message,/Invalid redirect/);
 });
+
+test('read-only confirmation requires stored identity, paid live Session and exact attribution',async()=>{
+ const intent=productionIntent(input({amountCents:1000})),storage=store(),env={CENTRALIZED_STRIPE_ACCOUNT_ID:'acct_fixture',STRIPE_SECRET_KEY:'sk_live_fixture_only'};
+ const request=()=>new Request('https://internal/donation/confirmation',{method:'POST',body:'{}'});
+ assert.equal((await productionDonationDurable(request(),env,storage,()=>assert.fail('no lookup for unknown reference'))).status,404);
+ await storage.put('central-attempt',{accountId:'acct_fixture',sessionId:'cs_live_fixture',fingerprint:JSON.stringify(intent)});
+ const session={id:'cs_live_fixture',livemode:true,currency:'usd',amount_total:1000,mode:'payment',status:'complete',payment_status:'paid',metadata:Object.fromEntries([...productionCheckoutParams(intent)].filter(([k])=>k.startsWith('metadata[')).map(([k,v])=>[k.slice(9,-1),v])),customer_email:'private@example.com'};
+ const send=async(url,options)=>{assert.ok(url.endsWith('/checkout/sessions/cs_live_fixture'));assert.equal(options.method,undefined);return Response.json(session);};
+ const result=await(await productionDonationDurable(request(),env,storage,send)).json();assert.equal(result.paymentVerified,true);assert.equal(result.amountCents,1000);assert.equal(result.project,'Voices for Dignity');assert.ok(!JSON.stringify(result).includes('private@example.com'));
+ session.payment_status='unpaid';assert.equal((await(await productionDonationDurable(request(),env,storage,send)).json()).paymentVerified,false);
+ session.payment_status='paid';session.amount_total=999;await assert.rejects(()=>productionDonationDurable(request(),env,storage,send));
+ assert.equal(productionCheckoutParams(intent).get('success_url'),'https://ygvoice.org/donation-thank-you.html?request_id='+requestId);
+});

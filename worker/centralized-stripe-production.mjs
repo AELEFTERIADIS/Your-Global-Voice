@@ -19,7 +19,7 @@ function metadataIntent(m){if(m?.ygv_integration!=='centralized-v1')return null;
 export function productionCheckoutParams(intent){
  const name=intent.designationId==='support-operations'?'Support Our Operations':donationRegistry.find(d=>d.id===intent.designationId)?.name;
  if(!name)throw Error('Designation is unavailable.');
- const p=new URLSearchParams({mode:intent.frequency==='monthly'?'subscription':'payment','payment_method_types[0]':'card','line_items[0][quantity]':'1','line_items[0][price_data][currency]':'usd','line_items[0][price_data][unit_amount]':String(intent.amountCents),'line_items[0][price_data][product_data][name]':'Your Global Voice — '+name,success_url:'https://ygvoice.org/donate.html?checkout=returned',cancel_url:'https://ygvoice.org/donate.html?checkout=cancelled'});
+ const p=new URLSearchParams({mode:intent.frequency==='monthly'?'subscription':'payment','payment_method_types[0]':'card','line_items[0][quantity]':'1','line_items[0][price_data][currency]':'usd','line_items[0][price_data][unit_amount]':String(intent.amountCents),'line_items[0][price_data][product_data][name]':'Your Global Voice — '+name,success_url:'https://ygvoice.org/donation-thank-you.html?request_id='+intent.requestId,cancel_url:'https://ygvoice.org/donate.html?checkout=cancelled'});
  if(intent.frequency==='monthly')p.set('line_items[0][price_data][recurring][interval]','month');
  const target=intent.frequency==='monthly'?'subscription_data':'payment_intent_data';for(const[k,v]of Object.entries(productionMetadata(intent)))if(v){p.set('metadata['+k+']',v);p.set(target+'[metadata]['+k+']',v);}return p;
 }
@@ -89,13 +89,18 @@ export async function productionDonationRequest(request,env){
  const cors={'Access-Control-Allow-Origin':origin,Vary:'Origin'};let response,workerPhase='request_routing';
  try{
   if(request.method==='OPTIONS')response=new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET, POST','Access-Control-Allow-Headers':'Content-Type'}});
-  else if(!['/api/donations/status','/api/donations/preflight','/api/donations/checkout'].includes(path))response=json(404,{message:'Not found.'});
+  else if(!['/api/donations/status','/api/donations/preflight','/api/donations/checkout','/api/donations/confirmation'].includes(path))response=json(404,{message:'Not found.'});
   else if(!request.headers.get('CF-Connecting-IP'))response=json(403,{message:'Trusted client address required.'});
   else{
    workerPhase='client_identity_and_durable_rate_gate';
    const rateKey=await checkoutClientHash(request.headers.get('CF-Connecting-IP'),effectiveKey(env)||env.RESEND_API_KEY);const limited=await object(env,'rate:'+rateKey).fetch(internal('rate',{operation:path.endsWith('/checkout')?'checkout':'readiness'}));
    if(!limited.ok)response=limited;
    else if((path.endsWith('/status')||path.endsWith('/preflight'))&&request.method==='GET'){workerPhase='stripe_preflight_and_webhook_proof';const p=await preflightWithProof(env);response=json(200,path.endsWith('/preflight')?p:{mode:'live',liveCheckoutEnabled:p.available,available:p.available,methods:p.methods});}
+   else if(path.endsWith('/confirmation')&&request.method==='POST'){
+    const input=JSON.parse(new TextDecoder().decode(await body(request,256)));
+    if(!uuid.test(input.requestId||'')||Object.keys(input).length!==1)response=json(400,{message:'Valid donation reference required.'});
+    else response=await object(env,'request:'+input.requestId.toLowerCase()).fetch(internal('confirmation',{}));
+   }
    else if(path.endsWith('/checkout')&&request.method==='POST'){
     if(env.CENTRALIZED_STRIPE_LIVE_ENABLED!=='true')response=json(503,{message:'Online checkout is temporarily unavailable. Please use Other Ways to Donate.'});
     else if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))response=json(415,{message:'JSON required.'});
@@ -111,6 +116,16 @@ export async function productionDonationDurable(request,env,storage,send=fetch){
  if(path.endsWith('/proof-read'))return json(200,await storage.get('central-proof')||{tag:null,liveEventObserved:false});
  if(path.endsWith('/proof-write')){const old=await storage.get('central-proof');await storage.put('central-proof',{tag:data.tag,liveEventObserved:data.liveEventObserved===true||(old?.tag===data.tag&&old?.liveEventObserved===true)});return json(200,{received:true});}
  if(path.endsWith('/event')){const old=await storage.get('central-event');if(old)return json(200,{duplicate:true});await storage.put('central-event',data);return json(200,{received:true});}
+ if(path.endsWith('/confirmation')){
+  const saved=await storage.get('central-attempt');
+  if(!saved?.sessionId||saved.accountId!==env.CENTRALIZED_STRIPE_ACCOUNT_ID)return json(404,{message:'Donation reference not found. No payment is confirmed.'});
+  const intent=JSON.parse(saved.fingerprint),session=await api(env,'checkout/sessions/'+saved.sessionId,send);
+  if(session.livemode!==true||session.id!==saved.sessionId||session.currency!=='usd'||session.amount_total!==intent.amountCents||session.mode!==(intent.frequency==='monthly'?'subscription':'payment')||JSON.stringify(metadataIntent(session.metadata))!==saved.fingerprint)throw Error('Donation verification differs.');
+  const verified=session.status==='complete'&&session.payment_status==='paid';
+  if(!verified)return json(200,{paymentVerified:false,status:session.status==='expired'?'expired':'unconfirmed'});
+  const label=id=>id==='support-operations'?'Support Our Operations':donationRegistry.find(d=>d.id===id)?.name;
+  return json(200,{paymentVerified:true,amountCents:intent.amountCents,currency:'usd',frequency:intent.frequency,purpose:label(intent.causeId||intent.designationId),project:intent.projectId?label(intent.projectId):null});
+ }
  if(!path.endsWith('/checkout')||env.CENTRALIZED_STRIPE_LIVE_ENABLED!=='true')return json(503,{message:'Checkout disabled.'});
  const intent=productionIntent({provider:'stripe',designationId:data.projectId?data.causeId:data.designationId,...(data.projectId?{projectId:data.projectId}:{}),amountCents:data.amountCents,frequency:data.frequency,paymentMethod:'card',requestId:data.requestId});
  let saved=await storage.get('central-attempt');const fingerprint=JSON.stringify(intent);
