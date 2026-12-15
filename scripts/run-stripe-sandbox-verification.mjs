@@ -26,7 +26,7 @@ const stripeCases=[
  ['google-pay','general-support',1000,'once','card','google_pay']
 ].map(([id,designationId,amountCents,frequency,paymentMethod,interaction='standard'])=>Object.freeze({id,designationId,amountCents,frequency,paymentMethod,interaction,provider:'stripe'}));
 export const paymentCases=Object.freeze([...stripeCases,...['general-support','human-rights-dignity','humanitarian-assistance','animal-welfare','environmental-conservation','support-operations','voices-for-dignity'].map((designationId,index)=>Object.freeze({id:'paypal-'+designationId,designationId,amountCents:1000+index,frequency:'once',paymentMethod:'paypal',interaction:'paypal',provider:'paypal'}))]);
-export function verificationCases(cardOnly=false){return cardOnly?paymentCases.filter(item=>item.provider==='stripe'&&item.paymentMethod==='card'&&!['apple_pay','google_pay'].includes(item.interaction)):paymentCases;}
+export function verificationCases(cardOnly=false,walletOnly=false){if(cardOnly&&walletOnly)throw Error('Choose one test scope.');if(walletOnly)return paymentCases.filter(item=>['apple_pay','google_pay'].includes(item.interaction));return cardOnly?paymentCases.filter(item=>item.provider==='stripe'&&item.paymentMethod==='card'&&!['apple_pay','google_pay'].includes(item.interaction)):paymentCases;}
 export function caseRequest(runId,item){
  if(!UUID.test(runId||'')||!paymentCases.some(c=>c===item))throw Error('Invalid saved test run.');
  const hex=createHash('sha256').update('ygv-central-stripe-v1:'+runId.toLowerCase()+':'+item.id).digest('hex').slice(0,32);
@@ -79,12 +79,15 @@ async function post(path,body,token){
  try{return await response.json();}catch{throw Error('Invalid sandbox response.');}
 }
 export async function runSandboxVerification(args=process.argv.slice(2),{openCheckout,expectedRunId}={}){
- if(args.some(x=>!['--report','--new-run','--card-only'].includes(x))||args.includes('--report')&&args.includes('--new-run'))throw Error('Usage: run-stripe-sandbox-verification.mjs [--report | --new-run]');
- const selectedCases=verificationCases(args.includes('--card-only'));
+ if(args.some(x=>!['--report','--new-run','--card-only','--wallet-only'].includes(x))||args.includes('--report')&&args.includes('--new-run'))throw Error('Usage: run-stripe-sandbox-verification.mjs [--report | --new-run]');
+ const walletOnly=args.includes('--wallet-only');
+ if(walletOnly&&args.includes('--new-run'))throw Error('Wallet testing must resume the existing run.');
+ const selectedCases=verificationCases(args.includes('--card-only'),walletOnly);
  const token=await readToken(),ready=safeReadinessReport(await post('/test/readiness',{},token));verifyExpectedStripeAccount(ready,expectedAccount);if(!ready.constraints.verified||!ready.schema.compatibleWithExistingAdapter)throw Error('Deployed test ledger constraints are not verified.');
  console.log('Confirmed intended Stripe sandbox and existing ledger. No production changes.');
  const directory=resolve(homedir(),'.ygvoice-stripe-sandbox-tests');await mkdir(directory,{recursive:true,mode:0o700});const stateFile=resolve(directory,'active-run.json');let state;
  try{state=JSON.parse(await readFile(stateFile,'utf8'));}catch(error){if(error.code!=='ENOENT')throw Error('Existing test state is unreadable. Preserve it; do not start another run.');}
+ if(walletOnly&&!state)throw Error('Existing saved sandbox run required. No new run created.');
  if(args.includes('--new-run')&&state)await writeFile(resolve(directory,'archived-'+state.runId+'.json'),JSON.stringify(state,null,2),{mode:0o600,flag:'wx'});
  if(expectedRunId&&(!state||state.runId!==expectedRunId||args.includes('--new-run')))throw Error('Expected saved run is missing or different; no new run created.');
  if(!state||args.includes('--new-run'))state={version:1,runId:randomUUID(),cases:{}};
@@ -125,8 +128,8 @@ export async function runSandboxVerification(args=process.argv.slice(2),{openChe
  try{for(const item of selectedCases){
   if(stopping||command==='p')break;
   let entry=state.cases[item.id];
-  if(entry?.session){const evidence=await finishEvidence(item,entry,await evidenceFor(item,entry));entry.evidence=evidence;if(evidence.refundVerified){entry.refundVerified=true;entry.status='refund_verified_by_webhook';await save();continue;}if(evidence.disputeVerified){entry.status='dispute_verified_by_webhook';await save();continue;}if(evidence.settled){if(item.interaction==='decline'){entry.status='unexpected_settlement_in_decline_case';await save();console.log('Decline case unexpectedly settled; preserving its evidence for investigation, without repeating it.');continue;}entry.status=item.provider==='paypal'?'verified_sandbox_capture':'settled_by_signed_webhook';await save();continue;}if(item.paymentMethod==='ach'&&entry.status==='ACH_pending_not_passed'){await save();console.log(item.id+': existing ACH settlement remains pending; no Checkout reopened.');continue;}if(['decline_verified_by_provider','skipped'].includes(entry.status))continue;}
-  if(entry?.status==='skipped')continue;
+  if(entry?.session){const evidence=await finishEvidence(item,entry,await evidenceFor(item,entry));entry.evidence=evidence;if(evidence.refundVerified){entry.refundVerified=true;entry.status='refund_verified_by_webhook';await save();continue;}if(evidence.disputeVerified){entry.status='dispute_verified_by_webhook';await save();continue;}if(evidence.settled){if(item.interaction==='decline'){entry.status='unexpected_settlement_in_decline_case';await save();console.log('Decline case unexpectedly settled; preserving its evidence for investigation, without repeating it.');continue;}entry.status=item.provider==='paypal'?'verified_sandbox_capture':'settled_by_signed_webhook';await save();continue;}if(item.paymentMethod==='ach'&&entry.status==='ACH_pending_not_passed'){await save();console.log(item.id+': existing ACH settlement remains pending; no Checkout reopened.');continue;}if(entry.status==='decline_verified_by_provider'||entry.status==='skipped'&&!walletOnly)continue;}
+  if(entry?.status==='skipped'&&!walletOnly)continue;
   command='';entry??={request:caseRequest(state.runId,item),status:'pending'};state.cases[item.id]=entry;await save();
   console.log('\n'+item.id+': '+item.designationId+' · $'+(item.amountCents/100).toFixed(2)+' · '+item.frequency+' · '+item.paymentMethod);
   if(!entry.session){

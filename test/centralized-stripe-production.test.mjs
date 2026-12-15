@@ -117,3 +117,13 @@ test('read-only confirmation requires stored identity, paid live Session and exa
  session.payment_status='paid';session.amount_total=999;await assert.rejects(()=>productionDonationDurable(request(),env,storage,send));
  assert.equal(productionCheckoutParams(intent).get('success_url'),'https://ygvoice.org/donation-thank-you.html?request_id='+requestId);
 });
+
+test('hosted Apple Pay and Google Pay require explicit opt-in; Link remains excluded without changing card Session creation',async()=>{
+ const config={is_default:true,active:true,livemode:true,card:{available:true,display_preference:{value:'on'}},apple_pay:{available:true,display_preference:{value:'on'}},google_pay:{available:true,display_preference:{value:'on'}},link:{display_preference:{value:'off'}}};
+ const env={STRIPE_SECRET_KEY:'sk_live_fixture_only',CENTRALIZED_STRIPE_ACCOUNT_ID:'acct_fixture'};
+ const send=async url=>Response.json(url.endsWith('/account')?{id:'acct_fixture',charges_enabled:true,capabilities:{card_payments:'active'}}:url.endsWith('/balance')?{livemode:true}:{has_more:false,data:url.includes('/payment_method_configurations')?[config]:[]});
+ assert.equal((await productionPreflight(env,send)).walletRestrictionsVerified,false);
+ const enabled=await productionPreflight({...env,CENTRALIZED_STRIPE_WALLETS_ENABLED:'true'},send);assert.equal(enabled.walletRestrictionsVerified,true);assert.deepEqual(enabled.hostedWallets,{optedIn:true,applePay:true,googlePay:true});
+ config.link.display_preference.value='on';assert.equal((await productionPreflight({...env,CENTRALIZED_STRIPE_WALLETS_ENABLED:'true'},send)).walletRestrictionsVerified,false);
+ const p=productionCheckoutParams(productionIntent(input()));assert.equal(p.get('payment_method_types[0]'),'card');assert.equal(p.get('payment_method_types[1]'),null);
+});
