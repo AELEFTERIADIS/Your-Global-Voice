@@ -57,7 +57,8 @@ test('live signed webhook retrieves authoritative attribution, deduplicates rece
 
 test('activation eligibility requires independent account, wallet restrictions and signed probe; a separate flag alone cannot activate',async t=>{
  const {STRIPE_TEST_EVENTS}=await import('../worker/stripe-verification.mjs');const f=webhookEnv(),originalFetch=globalThis.fetch;t.after(()=>{globalThis.fetch=originalFetch;});let walletOff=true;
- globalThis.fetch=async url=>{
+ globalThis.fetch=async (url,options)=>{
+  if(options.method==='POST'){assert.equal(options.body,'mode=ygv_invalid_permission_probe');return Response.json({error:{type:'invalid_request_error',param:'mode'}},{status:400});}
   if(url.endsWith('/account'))return Response.json({id:'acct_fixture',charges_enabled:true,capabilities:{card_payments:'active'}});
   if(url.endsWith('/balance'))return Response.json({livemode:true});
   if(url.includes('/payment_method_configurations'))return Response.json({has_more:false,data:[{is_default:true,active:true,livemode:true,card:{available:true,display_preference:{value:'on'}},...Object.fromEntries(['apple_pay','google_pay','link'].map(k=>[k,{display_preference:{value:walletOff?'off':'on'}}]))}]});
@@ -71,4 +72,15 @@ test('activation eligibility requires independent account, wallet restrictions a
  f.env.CENTRALIZED_STRIPE_LIVE_ENABLED='true';p=await (await productionDonationRequest(request(),f.env)).json();assert.equal(p.available,true);assert.deepEqual(p.methods,{card:['once','monthly']});
  walletOff=false;p=await (await productionDonationRequest(request(),f.env)).json();assert.equal(p.available,false);
  walletOff=true;f.env.STRIPE_WEBHOOK_SECRET='whsec_rotated';p=await (await productionDonationRequest(request(),f.env)).json();assert.equal(p.available,false);assert.equal(p.signedWebhookProbeVerified,false);
+});
+
+test('credential diagnostics recognize restricted live keys without replacing secrets or treating test keys as live',async()=>{
+ const {stripeCredentialKind}=await import('../worker/centralized-stripe-production.mjs');
+ for(const [value,kind] of [[undefined,'missing'],['sk_test_fixture','standard_test'],['rk_test_fixture','restricted_test'],['rk_live_fixture','restricted_live'],['sk_live_fixture','standard_live'],[' quoted key ','unrecognized']])assert.equal(stripeCredentialKind(value),kind);
+ let calls=0;const env={STRIPE_SECRET_KEY:'rk_live_fixture',CENTRALIZED_STRIPE_ACCOUNT_ID:'acct_fixture'};
+ const report=await productionPreflight(env,async(url,options)=>{calls++;assert.equal(options.headers.Authorization,'Bearer rk_live_fixture');if(options.method==='POST'){assert.equal(options.body,'mode=ygv_invalid_permission_probe');return Response.json({error:{type:'invalid_request_error',param:'mode'}},{status:400});}if(url.endsWith('/account'))return Response.json({id:'acct_fixture',charges_enabled:true,capabilities:{card_payments:'active'}});if(url.endsWith('/balance'))return Response.json({livemode:true});return Response.json({}, {status:403});});
+ assert.equal(calls,5);assert.equal(report.credentialKind,'restricted_live');assert.equal(report.accountMatched,true);assert.equal(report.liveKeyVerified,true);assert.equal(report.available,false);
+ assert.deepEqual(report.verificationErrors.map(x=>[x.check,x.reason]),[['payment_configuration','permission_denied'],['webhook_inventory','permission_denied']]);
+ assert.ok(!JSON.stringify(report).includes('rk_live_fixture'));
+ const paused=await productionPreflight({STRIPE_SECRET_KEY:'sk_test_fixture'},()=>assert.fail('test key must not call production API'));assert.equal(paused.credentialKind,'standard_test');assert.equal(paused.liveKeyVerified,false);
 });

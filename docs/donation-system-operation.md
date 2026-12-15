@@ -88,3 +88,11 @@ Essential owner actions after staging, consolidated:
 4. Re-run the same staging command to read `/api/donations/preflight`; already-staged code/configuration is not recreated. Share only the sanitized report. Explicit final activation approval is required after `readyForActivationApproval=true` and final release review; the source supplies no automatic live-enable step.
 
 Normal status and preflight use existing origin and IP rate boundaries. Signed webhook bodies are size-bounded, timestamp checked and verified before parsing, then authoritative provider objects under the pinned REST version supply attribution/amounts. Test deliveries prove secret alignment without confirming payment. Receipts are deduplicated by event ID and contain no donor/card details. Browser redirects never confirm payment. An explicit live release must merge/publish the reviewed form connection and set the dedicated flag only after approval; staging does neither.
+
+### Production credential diagnostic correction (revision v2)
+
+An all-false v1 preflight with a null account can result from the early standard-key-only format check; it does not prove separate account/configuration failures. Revision v2 recognizes both Stripe standard and restricted live credentials, reports only a nonsecret `credentialKind`, and separates authentication rejection, permission denial and network/provider failures by check. Test keys still cannot enter the live adapter. No key is replaced automatically.
+
+The same staging command can upgrade the recognized disabled v1 revision to v2, retaining every deployed binding, secret and flag and preserving rollback metadata. Already-staged v2 is not redeployed. No completed payment scenarios are repeated.
+
+For live-mode credentials that authenticate, preflight also sends an intentionally invalid Checkout request (`mode=ygv_invalid_permission_probe`, with no line items or URLs). This is a nonfinancial authorization/validation probe: it cannot create a valid Session or charge. Only Stripe's expected mode-validation response passes; permission errors remain blockers. No raw provider error text or credential values enter the report. Preflight is therefore not exclusively GET-only, but performs no valid payment creation or configuration changes.
