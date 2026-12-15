@@ -23,7 +23,7 @@ export async function testReadiness(env,send=fetch){
  const constraints=await inspectDonationConstraints(env.DONATION_DB);
  const providers=await checkTestProviderCredentials(env,send);
  if(providers.stripe.accountId)providers.stripe.expectedAccountMatched=!!env.STRIPE_EXPECTED_ACCOUNT_ID&&providers.stripe.accountId===env.STRIPE_EXPECTED_ACCOUNT_ID;
- return {readinessVersion:'donation-readiness-v1',testMode:true,schema,constraints,providers,
+ return {readinessVersion:'donation-readiness-v1',integrationRevision:'shared-donation-system-v1',sandboxCheckoutEnabled:env.STRIPE_CENTRALIZED_TEST_ENABLED==='true',testMode:true,schema,constraints,providers,
   paymentCreated:false,monthlyVerified:false,achVerified:false,walletsVerified:false,
   webhookVerified:false,productionChanged:false};
 }

@@ -11,9 +11,12 @@ function paypalSensitive(env, token) {
 async function paypalJSON(stage, env, url, options, send, token) {
  return paypalSandboxJSON(stage,url,options,send,paypalSensitive(env,token));
 }
-async function paypalToken(env, send) {
+let cachedSandboxPayPalToken;
+export async function paypalToken(env, send) {
+ if(cachedSandboxPayPalToken?.client===env.TEST_PAYPAL_CLIENT_ID&&cachedSandboxPayPalToken.secret===env.TEST_PAYPAL_CLIENT_SECRET&&cachedSandboxPayPalToken.expires>Date.now())return cachedSandboxPayPalToken.token;
  const data=await paypalJSON('paypal_oauth',env,paypal + '/v1/oauth2/token', { method:'POST', headers:{ Authorization:'Basic '+btoa(env.TEST_PAYPAL_CLIENT_ID+':'+env.TEST_PAYPAL_CLIENT_SECRET), 'Content-Type':'application/x-www-form-urlencoded' }, body:'grant_type=client_credentials', signal:AbortSignal.timeout(10000) },send);
  if(typeof data?.access_token!=='string' || !data.access_token || /[\r\n]/.test(data.access_token))throw new PayPalSandboxError({stage:'paypal_oauth',status:200,reason:'invalid_response'});
+ const seconds=Number(data.expires_in);if(Number.isFinite(seconds)&&seconds>60)cachedSandboxPayPalToken={client:env.TEST_PAYPAL_CLIENT_ID,secret:env.TEST_PAYPAL_CLIENT_SECRET,token:data.access_token,expires:Date.now()+Math.min(seconds-60,21600)*1000};
  return data.access_token;
 }
 function configured(env, provider) {
@@ -57,9 +60,10 @@ async function completionEvidence(env, original) {
  const record=await db.prepare('SELECT * FROM donations WHERE id = ?').bind(original.id).first();
  const count=await db.prepare('SELECT count(*) AS n FROM donations WHERE request_id = ?').bind(original.request_id).first();
  const events=await db.prepare('SELECT count(*) AS n FROM donation_events WHERE donation_id = ?').bind(original.id).first();
- const event=await db.prepare('SELECT * FROM donation_events WHERE donation_id = ?').bind(original.id).first();
- if(!record || record.status!=='completed' || record.checkout_reference!==original.checkout_reference || count?.n!==1 || events?.n!==1 || event?.provider!==record.provider || event.event_type!=='reconciled.completed' || event.provider_event_id!=='reconcile:'+record.checkout_reference+':completed')throw new Error('Persisted test payment evidence mismatch.');
- return {donationId:record.id,status:record.status,testMode:true,paymentVerified:true,provider:record.provider,checkoutReference:record.checkout_reference,amountCents:record.amount_cents,currency:record.currency,attribution:resolveDesignation(record.designation_id),donationCount:count.n,eventCount:events.n};
+ const event=await db.prepare("SELECT * FROM donation_events WHERE donation_id = ? AND event_type='reconciled.completed' AND provider_event_id=?").bind(original.id,'reconcile:'+record.checkout_reference+':completed').first();
+ if(!record || record.status!=='completed' || record.checkout_reference!==original.checkout_reference || count?.n!==1 || events?.n<1 || event?.provider!==record.provider || event.event_type!=='reconciled.completed' || event.provider_event_id!=='reconcile:'+record.checkout_reference+':completed')throw new Error('Persisted test payment evidence mismatch.');
+ const signed=record.provider==='paypal'?await db.prepare("SELECT count(*) n FROM donation_events WHERE donation_id=? AND provider='paypal' AND provider_event_id LIKE 'WH-%'").bind(record.id).first():null;
+ return {donationId:record.id,status:record.status,testMode:true,paymentVerified:true,provider:record.provider,checkoutReference:record.checkout_reference,amountCents:record.amount_cents,currency:record.currency,attribution:resolveDesignation(record.designation_id),donationCount:count.n,eventCount:events.n,...(signed?{signedWebhookEvents:signed.n}:{})};
 }
 // Isolated test adapter: never called by the Production Worker or website.
 export async function createTestCheckout(env, input, returnURL, send = fetch) {
@@ -83,7 +87,7 @@ export async function createTestCheckout(env, input, returnURL, send = fetch) {
  await attachCheckoutReference(env.DONATION_DB,donation.id,reference);
  return {donationId:donation.id,checkoutReference:reference,approvalURL};
 }
-export async function reconcileTestDonation(env, donationId, send = fetch) {
+export async function reconcileTestDonation(env, donationId, send = fetch, verifiedWebhook) {
  if(typeof donationId!=='string' || !/^[a-f0-9-]{36}$/i.test(donationId))throw new Error('Invalid donation ID.');
  if(env.DONATION_TEST_MODE!=='true' || !env.DONATION_DB)throw new Error('Test ledger is not configured.');
  const record=await env.DONATION_DB.prepare('SELECT * FROM donations WHERE id = ?').bind(donationId).first();
@@ -110,7 +114,8 @@ export async function reconcileTestDonation(env, donationId, send = fetch) {
  // D1 batch is transactional. Event deduplication and state update succeed or roll back together.
  await env.DONATION_DB.batch([
   env.DONATION_DB.prepare("INSERT INTO donation_events (donation_id,provider,provider_event_id,event_type,occurred_at,received_at) VALUES (?, ?, ?, 'reconciled.completed', ?, ?) ON CONFLICT(provider,provider_event_id) DO NOTHING").bind(record.id,record.provider,eventId,now,now),
-  env.DONATION_DB.prepare("UPDATE donations SET status = 'completed' WHERE id = ? AND status IN ('pending','completed')").bind(record.id)
+  env.DONATION_DB.prepare("UPDATE donations SET status = 'completed' WHERE id = ? AND status IN ('pending','completed')").bind(record.id),
+  ...(verifiedWebhook?[env.DONATION_DB.prepare("INSERT INTO donation_events(donation_id,provider,provider_event_id,event_type,occurred_at,received_at) VALUES (?,'paypal',?,?,?,?) ON CONFLICT(provider,provider_event_id) DO NOTHING").bind(record.id,verifiedWebhook.id,verifiedWebhook.type,verifiedWebhook.occurredAt,now)]:[])
  ]);
  return completionEvidence(env,record);
 }
@@ -166,4 +171,29 @@ export async function checkTestProviderCredentials(env, send = fetch) {
  };
  const [stripeResult,paypalResult]=await Promise.all([stripeCheck(),paypalCheck()]);
  return {stripe:stripeResult,paypal:paypalResult};
+}
+
+// Read-only approval check so the shared UI/test runner captures only after approval.
+export async function inspectTestPayPalOrder(env,donationId,send=fetch){
+ configured(env,'paypal');if(typeof donationId!=='string'||!/^[a-f0-9-]{36}$/i.test(donationId))throw Error('Invalid donation ID.');
+ const row=await env.DONATION_DB.prepare('SELECT * FROM donations WHERE id=?').bind(donationId).first();
+ if(!row||row.provider!=='paypal'||!row.checkout_reference)throw Error('PayPal test order not found.');
+ const token=await paypalToken(env,send),order=await paypalJSON('paypal_order_read',env,paypal+'/v2/checkout/orders/'+encodeURIComponent(row.checkout_reference),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)},send,token);validatePayPal(row,order);
+ const captures=order.purchase_units[0].payments?.captures||[];
+ const settled=order.status==='COMPLETED'&&captures.length===1&&captures[0].status==='COMPLETED'&&captures[0].amount?.currency_code==='USD'&&captures[0].amount.value===(row.amount_cents/100).toFixed(2);
+ const refundProof=['refunded','partially_refunded'].includes(row.status)&&['REFUNDED','PARTIALLY_REFUNDED'].includes(captures[0]?.status);
+ const refundEvents=refundProof?await env.DONATION_DB.prepare("SELECT count(*) n FROM donation_events WHERE donation_id=? AND provider='paypal' AND event_type='PAYMENT.CAPTURE.REFUNDED' AND provider_event_id LIKE 'WH-%'").bind(row.id).first():null;
+ const evidence=settled&&row.status==='completed'?await completionEvidence(env,row):{donationId:row.id,testMode:true,status:row.status,paymentVerified:false};
+ return {...evidence,checkoutReference:row.checkout_reference,orderStatus:order.status,refundVerified:refundProof&&refundEvents?.n>0,buyerApproved:order.status==='APPROVED',completed:settled};
+}
+
+// Explicit sandbox refund exercise. Full refund only; never targets live PayPal.
+export async function refundTestPayPal(env,donationId,requestId,send=fetch){
+ configured(env,'paypal');if(!/^[a-f0-9-]{36}$/i.test(requestId||''))throw Error('Stable refund request ID required.');
+ const row=await env.DONATION_DB.prepare("SELECT * FROM donations WHERE id=? AND provider='paypal'").bind(donationId).first();if(!row||!row.checkout_reference)throw Error('Known sandbox order required.');
+ const token=await paypalToken(env,send),order=await paypalJSON('paypal_order_read',env,paypal+'/v2/checkout/orders/'+row.checkout_reference,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)},send,token);validatePayPal(row,order);
+ const capture=order.purchase_units[0].payments?.captures?.[0];if(!capture||order.purchase_units[0].payments.captures.length!==1||capture.amount?.currency_code!=='USD'||capture.amount.value!==(row.amount_cents/100).toFixed(2))throw Error('Known capture amount required.');
+ if(capture.status==='REFUNDED')return {testMode:true,alreadyRefunded:true};if(capture.status!=='COMPLETED')throw Error('Settled capture required for the refund test.');
+ const name='paypal_refund_'+donationId,now=Date.now();await env.DONATION_DB.prepare('INSERT INTO donation_provider_settings(name,value,updated_at) VALUES (?,?,?) ON CONFLICT(name) DO NOTHING').bind(name,JSON.stringify({requestId,startedAt:now}),new Date().toISOString()).run();const attempt=JSON.parse((await env.DONATION_DB.prepare('SELECT value FROM donation_provider_settings WHERE name=?').bind(name).first()).value);if(attempt.requestId!==requestId||now-attempt.startedAt>23*60*60*1000)throw Error('Existing refund requires reconciliation; do not create another.');
+ const response=await send(paypal+'/v2/payments/captures/'+encodeURIComponent(capture.id)+'/refund',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','PayPal-Request-Id':'rf-'+requestId.replaceAll('-','')},body:'{}',signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('Sandbox refund request failed.');const refund=await response.json();if(!['COMPLETED','PENDING'].includes(refund.status)||refund.amount?.currency_code!=='USD'||refund.amount.value!==(row.amount_cents/100).toFixed(2))throw Error('Refund evidence mismatch.');return {testMode:true,refundId:refund.id,status:refund.status,awaitingWebhook:true};
 }

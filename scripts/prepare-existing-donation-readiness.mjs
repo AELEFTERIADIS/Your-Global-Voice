@@ -30,7 +30,7 @@ export function validateExistingVersion(version,expectedId){
  const db=bindings.find(b=>b.name==='DONATION_DB');if(db?.type!=='d1'||db.id!==databaseId)throw Error('Test database binding does not match the verified existing database.');
  if(!bindings.some(b=>b.name==='DONATION_TEST_MODE'&&b.type==='plain_text'&&b.text==='true'))throw Error('Deployed test mode is not verified.');
  for(const name of ['DONATION_TEST_ADMIN_TOKEN','TEST_STRIPE_SECRET_KEY','TEST_PAYPAL_CLIENT_ID','TEST_PAYPAL_CLIENT_SECRET'])if(!bindings.some(b=>b.name===name&&b.type==='secret_text'))throw Error('Required encrypted test binding is missing: '+name);
- const allowed=new Set(['DONATION_DB','DONATION_TEST_MODE','DONATION_TEST_ADMIN_TOKEN','TEST_STRIPE_SECRET_KEY','TEST_PAYPAL_CLIENT_ID','TEST_PAYPAL_CLIENT_SECRET','STRIPE_CENTRALIZED_TEST_ENABLED','STRIPE_EXPECTED_ACCOUNT_ID','TEST_STRIPE_WEBHOOK_SECRET']);
+ const allowed=new Set(['DONATION_DB','DONATION_TEST_MODE','DONATION_TEST_ADMIN_TOKEN','TEST_STRIPE_SECRET_KEY','TEST_PAYPAL_CLIENT_ID','TEST_PAYPAL_CLIENT_SECRET','STRIPE_CENTRALIZED_TEST_ENABLED','STRIPE_EXPECTED_ACCOUNT_ID','TEST_STRIPE_WEBHOOK_SECRET','TEST_PAYPAL_WEBHOOK_ID']);
  if(bindings.some(b=>!allowed.has(b.name)))throw Error('Additional deployed bindings require review before this patch is deployed.');
 }
 export function validateSchema(rows){

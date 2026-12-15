@@ -7,7 +7,7 @@ import{donationRegistry}from'../worker/donation-registry.mjs';
 const origin='https://ygvoice-donations-test.andyelft.workers.dev',root=resolve(import.meta.dirname,'..'),config=resolve(root,'worker/wrangler.ledger-test.toml');
 const account='acct_1UPjs98UB0tJCYmG',database='ygvoice-donations-test';
 try{
- const args=process.argv.slice(2);if(args.length!==3||args[0]!=='--account-confirmed'||args[1]!==account||args[2]!=='--exposed-key-revoked-and-replaced')throw Error('Stop: independently confirm the sandbox account, revoke the exposed key and replace the EXISTING test Worker secret first. Then use --account-confirmed '+account+' --exposed-key-revoked-and-replaced.');
+ const args=process.argv.slice(2);const sandboxTesting=args[3]==='--sandbox-testing';if((args.length!==3&&!(args.length===4&&sandboxTesting))||args[0]!=='--account-confirmed'||args[1]!==account||args[2]!=='--exposed-key-revoked-and-replaced')throw Error('Stop: independently confirm the sandbox account, revoke the exposed key and replace the EXISTING test Worker secret first. Then use --account-confirmed '+account+' --exposed-key-revoked-and-replaced.');
  const cfg=await readFile(config,'utf8');if(!cfg.includes('name = "ygvoice-donations-test"')||!cfg.includes('database_id = "32afbb53-9d54-45be-9a70-64c7d5832a9d"')||!cfg.includes('STRIPE_CENTRALIZED_TEST_ENABLED = "false"')||!cfg.includes('STRIPE_EXPECTED_ACCOUNT_ID = "'+account+'"'))throw Error('Unexpected test configuration.');
  const tokenFile=resolve(homedir(),'.ygvoice-donation-test-token'),info=await stat(tokenFile),token=(await readFile(tokenFile,'utf8')).trim();if((process.platform!=='win32'&&(info.mode&0o077)!==0)||token.length<32||/[\r\n]/.test(token))throw Error('Existing owner-only admin-token file is required.');
  const backup=resolve(homedir(),'.ygvoice-readiness-backups','central-stripe-'+new Date().toISOString().replace(/[:.]/g,'-'));await mkdir(backup,{recursive:true,mode:0o700});
@@ -20,23 +20,25 @@ try{
  if(!(await inspectDonationConstraints(adapter)).verified)throw Error('Existing ledger constraints do not match the retained foundation. Stop for review.');
  const designations=await query('SELECT id,kind,cause_id FROM donation_designations');for(const expected of donationRegistry){const actual=designations.find(d=>d.id===expected.id);if(!actual||actual.kind!==expected.kind||(actual.cause_id||null)!==(expected.causeId||null))throw Error('Existing designation identity differs.');}
  const operation=designations.find(x=>x.id==='support-operations');if(operation&&(operation.kind!=='general'||operation.cause_id!==null))throw Error('Operations designation already has a conflicting identity.');
+ const settings=definitions.find(x=>x.name==='donation_provider_settings');if(settings&&!/^CREATE TABLE donation_provider_settings \(\s*name TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL\s*\)$/s.test(settings.sql.replace(/\r/g,'')))throw Error('Provider settings schema differs; stop for review.');
  const ext=await inspectCentralizedStripeConstraints(adapter),partial=definitions.some(x=>x.name==='donation_checkout_options'||x.name==='donation_stripe_payments');
  if(!ext.verified&&partial)throw Error('Partial or different centralized schema exists; no automatic repair attempted.');
  await wrangler(['d1','export',database,'--remote','--skip-confirmation','--output',resolve(backup,'database-before.sql')]);await chmod(resolve(backup,'database-before.sql'),0o600);
  if(activeVersion(await wrangler(['deployments','list','--json'],true))!==before)throw Error('Worker version changed during preflight; stop.');
- if(!ext.verified){
+ if(!ext.verified||!settings){
   // An isolated LOCAL migration directory contains only 0003: never replay 0001/0002.
   // Wrangler migrations apply rolls this one migration back atomically on error.
   const migrationDirectory=resolve(backup,'migration-0003-only');await mkdir(migrationDirectory,{mode:0o700});
-  await writeFile(resolve(migrationDirectory,'0003_centralized_stripe_test.sql'),await readFile(resolve(root,'worker/migrations/0003_centralized_stripe_test.sql')),{mode:0o600});
+  if(!ext.verified)await writeFile(resolve(migrationDirectory,'0003_centralized_stripe_test.sql'),await readFile(resolve(root,'worker/migrations/0003_centralized_stripe_test.sql')),{mode:0o600});
+  if(!settings)await writeFile(resolve(migrationDirectory,'0004_donation_provider_settings.sql'),await readFile(resolve(root,'worker/migrations/0004_donation_provider_settings.sql')),{mode:0o600});
   const migrationConfig=resolve(backup,'existing-test-migration.toml');
   await writeFile(migrationConfig,'name = "ygvoice-donations-test"\n[[d1_databases]]\nbinding = "DONATION_DB"\ndatabase_name = "ygvoice-donations-test"\ndatabase_id = "32afbb53-9d54-45be-9a70-64c7d5832a9d"\nmigrations_dir = '+JSON.stringify(migrationDirectory)+'\n',{mode:0o600});
   await wrangler(['d1','migrations','apply',database,'--remote','--force'],false,migrationConfig);
  }
- const afterSchema=await query("SELECT name,sql FROM sqlite_master WHERE type IN ('table','trigger') AND name NOT LIKE 'sqlite_%'");if(!(await inspectCentralizedStripeConstraints({prepare(){return{all:async()=>({results:afterSchema})};}})).verified)throw Error('Additive schema verification failed; stop before deployment.');
+ const afterSchema=await query("SELECT name,sql FROM sqlite_master WHERE type IN ('table','trigger') AND name NOT LIKE 'sqlite_%'");if(!afterSchema.some(x=>x.name==='donation_provider_settings')||!(await inspectCentralizedStripeConstraints({prepare(){return{all:async()=>({results:afterSchema})};}})).verified)throw Error('Additive schema verification failed; stop before deployment.');
  await save('schema-after.json',afterSchema);
  await save('deploy-output.log',await wrangler(['deploy','--keep-vars','--message','Centralized sandbox Stripe adapter; payment tests disabled']));
  const after=activeVersion(await wrangler(['deployments','list','--json'],true)),newVersion=await wrangler(['versions','view',after,'--json'],true);validateExistingVersion(newVersion,after);const bindings=newVersion.resources.bindings;
  if(!bindings.some(b=>b.name==='STRIPE_CENTRALIZED_TEST_ENABLED'&&b.text==='false')||!bindings.some(b=>b.name==='STRIPE_EXPECTED_ACCOUNT_ID'&&b.text===account))throw Error('Cannot confirm sandbox checkout remains disabled.');
- await save('active-version-after.json',newVersion);console.log('Existing test service upgraded: '+after+'\nCentralized Stripe payment tests remain DISABLED. No Sessions or payments were created. Configure its signed webhook before enabling sandbox tests. Production and website were not deployed.');
+ await save('active-version-after.json',newVersion);if(sandboxTesting){await save('enable-sandbox-output.log',await wrangler(['deploy','--keep-vars','--var','STRIPE_CENTRALIZED_TEST_ENABLED:true','--message','Authorized sandbox payment testing; production unchanged']));console.log('Sandbox-only payment tests enabled. Live checkout is still disabled.');}console.log('Existing test service upgraded: '+after+'\nNo Sessions or payments were created by the upgrade. The sandbox flag is enabled only when --sandbox-testing was explicitly requested. Configure its signed webhook before enabling sandbox tests. Production and website were not deployed.');
 }catch(error){console.error(error.message);process.exitCode=1;}
