@@ -51,3 +51,13 @@ Before requesting live activation approval, verify all of the following against 
 - Preserve the reviewed rollback release and temporary checkout notice. Obtain explicit final activation approval before exposing live Checkout. Any real charge-based production smoke test needs explicit authorization; do not create an unsolicited live donation.
 
 These are verification requirements, not a statement that live activation is ready or that production checks have passed.
+
+## Confirmed Link interference and two-scenario retry
+
+The operator's diagnostics showed both original exception cases settled through Link with card ending 4242. Neither was the intended direct-card scenario. Preserve both original payments as invalid scenario tests; they are not evidence that Stripe bypassed 3DS or accepted the declining test card.
+
+`node scripts/retry-failed-card-scenarios.mjs` checks the two originals first and permits one saved retry for each confirmed Link/4242 anomaly. It never replays successful purposes, project/custom-amount, monthly/renewal, refund or dispute tests. Retry UUIDs and original transaction links are persisted separately in `card-scenario-retries.json`; the original run remains untouched. Re-running resumes those same requests and skips verified retries. It makes no deployments, migrations or provider configuration changes.
+
+The browser helper now uses an ephemeral browser and a separate clean context for each Checkout, a unique test email, and no saved Link profile. It checks the intended card field immediately before submission and unchecks optional save/remember controls where identifiable. It does not bypass provider challenges. Success requires authoritative direct-card evidence: card 3220 authenticated with signed attributed settlement, or card 0002 declined with zero received funds. Wallet payments, mismatched cards, exemptions and browser-only observations cannot pass. Any newly settled invalid retry stops rather than creating another replacement automatically.
+
+Share only `card-scenario-retries-report.json`, not the private attempt file or Session URLs. The supplementary report resolves only these two failed scenarios; retain it alongside the original successful run. Live activation and the production gates above remain pending.
