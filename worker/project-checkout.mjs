@@ -15,9 +15,7 @@ export async function checkoutRequest(request, env) {
       const ip = request.headers.get('CF-Connecting-IP');
       if (!ip) response = reply(403, { message: 'Unable to verify request.' });
       else {
-        const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.STRIPE_SECRET_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-        const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(ip));
-        const name = 'checkout:' + Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+        const name = 'checkout:' + await checkoutClientHash(ip, env.STRIPE_SECRET_KEY);
         response = await env.CONTACT_LIMITS.get(env.CONTACT_LIMITS.idFromName(name)).fetch(request);
       }
     }
@@ -40,10 +38,22 @@ export async function createProjectSession(request, env, storage, transport = fe
   if (!Number.isSafeInteger(data?.amountCents) || data.amountCents < 100 || data.amountCents > 1000000 || !/^[a-f0-9-]{36}$/i.test(data.requestId || '')) return reply(400, { message: 'Choose an amount between $1 and $10,000 USD.' });
   const params = new URLSearchParams({ mode: 'payment', 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': String(data.amountCents), 'line_items[0][price_data][product_data][name]': 'Voices for Dignity donation', 'metadata[project]': 'voices-for-dignity', 'payment_intent_data[metadata][project]': 'voices-for-dignity', success_url: 'https://ygvoice.org/projects.html', cancel_url: 'https://ygvoice.org/projects.html' });
   try {
-    const result = await transport('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': `voices-for-dignity:${data.requestId}` }, body: params.toString(), signal: AbortSignal.timeout(15000) });
-    if (!result.ok) return reply(502, { message: 'Unable to start checkout. Please try again.' });
-    const session = await result.json(); const url = new URL(session.url);
-    if (url.origin !== 'https://checkout.stripe.com' || !session.id?.startsWith('cs_')) throw new Error('Invalid checkout');
-    return reply(200, { url: url.href });
+    const session = await createHostedStripeSession(env, params, `voices-for-dignity:${data.requestId}`, transport);
+    return reply(200, { url: session.url });
   } catch { return reply(502, { message: 'Unable to start checkout. Please try again.' }); }
+}
+
+// Shared provider transport: legacy project and centralized checkout use the same implementation.
+export async function createHostedStripeSession(env, params, idempotencyKey, transport=fetch, apiVersion){
+ const result=await transport('https://api.stripe.com/v1/checkout/sessions',{method:'POST',redirect:'error',headers:{Authorization:`Bearer ${env.STRIPE_SECRET_KEY}`,'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':idempotencyKey,...(apiVersion?{'Stripe-Version':apiVersion}:{})},body:params.toString(),signal:AbortSignal.timeout(15000)});
+ if(!result.ok)throw Error('Stripe Checkout request failed.');
+ const session=await result.json(),url=new URL(session.url);
+ if(url.origin!=='https://checkout.stripe.com'||url.username||url.password||!session.id?.startsWith('cs_'))throw Error('Invalid checkout');
+ return {...session,url:url.href};
+}
+
+export async function checkoutClientHash(ip,secret){
+ if(!ip||typeof secret!=='string'||!secret)throw Error('Trusted client and server secret required.');
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(ip))),b=>b.toString(16).padStart(2,'0')).join('');
 }

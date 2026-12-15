@@ -69,7 +69,7 @@ test('Worker rejects honeypots, missing consent, oversized bodies and expired to
   assert.equal((await post({ ...base, token })).status, 400);
 });
 
-test('Pages workflow connects the confirmed production Worker and isolates its permission to Contact, Get Involved, Projects and the individual cause contact modals', async () => {
+test('Pages workflow connects the confirmed production Worker and isolates its permission to Donate, Contact, Get Involved, Projects and cause contact modals', async () => {
   const workflow = await readFile(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
   const origin = workflow.match(/^\s+CONTACT_API_ORIGIN: (https:\/\/\S+)$/m)?.[1];
   assert.equal(origin, 'https://ygvoice-contact.andyelft.workers.dev');
@@ -91,8 +91,11 @@ test('Pages workflow connects the confirmed production Worker and isolates its p
     const environment = await readFile(join(temp, 'pages/environmental-protection.html'), 'utf8');
     assert.ok(environment.includes(`connect-src 'self' ${origin}`));
     assert.ok(environment.includes(`name="ygv-contact-api" content="${origin}"`));
+    const donate=await readFile(join(temp,'pages/donate.html'),'utf8');
+    assert.ok(donate.includes(`connect-src 'self' ${origin}`));
+    assert.ok(donate.includes(`name="ygv-donation-api" data-mode="live" content="${origin}/api/donations"`));
     const { pagesFiles } = await import('../scripts/prepare-pages.mjs');
-    for (const file of pagesFiles.filter(file => !['contact.html', 'get-involved.html', 'projects.html', 'animal-welfare.html','environmental-protection.html'].includes(file))) {
+    for (const file of pagesFiles.filter(file => !['donate.html','contact.html', 'get-involved.html', 'projects.html', 'animal-welfare.html','environmental-protection.html'].includes(file))) {
       assert.ok(!(await readFile(join(temp, 'pages', file), 'utf8')).includes(origin));
     }
   } finally { await rm(temp, { recursive: true, force: true }); }

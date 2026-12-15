@@ -19,8 +19,10 @@ export async function preparePages(destination, apiOrigin = process.env.CONTACT_
       let html = await readFile(source, 'utf8');
       const contact = ['contact.html', 'get-involved.html','animal-welfare.html','environmental-protection.html'].includes(file);
       const projects = file === 'projects.html';
-      const csp = `default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; script-src 'self'${(contact || projects) ? `; connect-src 'self'${apiOrigin ? " " + apiOrigin : ""}` : ''}`;
+      const donate = file === 'donate.html';
+      const csp = `default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; script-src 'self'${(contact || projects || donate) ? `; connect-src 'self'${apiOrigin ? " " + apiOrigin : ""}` : ''}`;
       html = html.replace('<head>', `<head>\n  <meta http-equiv="Content-Security-Policy" content="${csp}">${(contact || projects) ? `\n  <meta name="ygv-hosting" content="static">${apiOrigin ? '\n  <meta name="ygv-contact-api" content="' + apiOrigin + '">' : ''}` : ''}`);
+      if(donate&&apiOrigin==='https://ygvoice-contact.andyelft.workers.dev')html=html.replace('<head>','<head>\n  <meta name="ygv-donation-api" data-mode="live" content="https://ygvoice-contact.andyelft.workers.dev/api/donations">');
       await writeFile(resolve(destination, file), html);
     } else {
       await copyFile(source, resolve(destination, file));

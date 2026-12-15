@@ -1,3 +1,4 @@
+import {productionDonationRequest,productionDonationDurable} from './centralized-stripe-production.mjs';
 import { paypalRequest, paypalDurable } from './project-paypal.mjs';
 import { checkoutRequest, createProjectSession } from './project-checkout.mjs';
 import { providerTransport, validateInquiry, successMessage } from '../scripts/contact-delivery.mjs';
@@ -8,6 +9,7 @@ const json = (status, message, extra = {}) => Response.json({ message, ...extra 
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path.startsWith('/api/donations/')) return productionDonationRequest(request, env);
     if (['/api/projects/dignity/paypal/status', '/api/projects/dignity/paypal/orders', '/api/projects/dignity/paypal/capture'].includes(path)) return paypalRequest(request, env);
     if (['/api/projects/dignity/checkout', '/api/projects/dignity/checkout/status'].includes(path)) return checkoutRequest(request, env);
     if (!['/api/contact', '/api/contact/status'].includes(path)) return json(404, 'Not found.');
@@ -43,6 +45,7 @@ export class ContactLimits {
   async fetch(request) {
     // Persist rate limits and single-use tokens across restarts, serializing submissions.
     return this.state.blockConcurrencyWhile(async () => {
+      if (new URL(request.url).hostname === 'internal' && new URL(request.url).pathname.startsWith('/donation/')) return productionDonationDurable(request, this.env, this.state.storage);
       if (new URL(request.url).hostname === 'internal' && new URL(request.url).pathname.startsWith('/paypal/')) return paypalDurable(request, this.env, this.state.storage);
       if (new URL(request.url).pathname === '/api/projects/dignity/checkout') return createProjectSession(request, this.env, this.state.storage);
       const now = Date.now();
