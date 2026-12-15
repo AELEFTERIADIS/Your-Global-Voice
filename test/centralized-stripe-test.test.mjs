@@ -107,3 +107,25 @@ test('sandbox refund requests target only an owned verified charge and recover w
 test('decline and 3DS evidence are verified from Stripe rather than a browser statement',async()=>{
  const {verifySandboxCardScenario}=await import('../worker/centralized-stripe-test.mjs');const f=fixture();try{f.sql.exec(await readFile(new URL('../worker/migrations/0004_donation_provider_settings.sql',import.meta.url),'utf8'));const c=await createCentralStripeCheckout(f.env,f.input(),f.send),paid=f.paid(c.checkoutReference);const pi=f.objects.get(paid.pi);pi.status='requires_payment_method';pi.amount_received=0;pi.last_payment_error={code:'card_declined'};assert.equal((await verifySandboxCardScenario(f.env,c.donationId,'decline',f.send)).verified,true);pi.status='succeeded';pi.amount_received=2500;f.objects.get(paid.charge).payment_method_details={card:{three_d_secure:{result:'authenticated'}}};assert.equal((await verifySandboxCardScenario(f.env,c.donationId,'3ds',f.send)).verified,true);assert.equal((await verifySandboxCardScenario(f.env,c.donationId,'decline',f.send)).verified,false);}finally{f.sql.close();}
 });
+
+test('existing scenario diagnostics identify a different card without changing successful payments or inventing authentication',async()=>{
+ const {verifySandboxCardScenario}=await import('../worker/centralized-stripe-test.mjs');const f=fixture();
+ try{
+  f.sql.exec(await readFile(new URL('../worker/migrations/0004_donation_provider_settings.sql',import.meta.url),'utf8'));
+  const c=await createCentralStripeCheckout(f.env,f.input(),f.send),paid=f.paid(c.checkoutReference);
+  await deliver(f,f.event('checkout.session.completed',c.checkoutReference));
+  f.objects.get(paid.charge).payment_method_details={card:{last4:'4242'}};
+  const before=f.sql.prepare('SELECT * FROM donations').get(),posts=f.calls.filter(c=>c.options.method==='POST').length;
+  const auth=await verifySandboxCardScenario(f.env,c.donationId,'3ds',f.send);
+  assert.equal(auth.verified,false);assert.equal(auth.diagnosticsVersion,1);assert.equal(auth.diagnostics.cardLast4,'4242');assert.equal(auth.diagnostics.reason,'different_card_used');
+  const decline=await verifySandboxCardScenario(f.env,c.donationId,'decline',f.send);
+  assert.equal(decline.verified,false);assert.equal(decline.diagnostics.reason,'unexpected_settlement');assert.equal(decline.diagnostics.amountReceivedCents,2500);
+  assert.deepEqual(f.sql.prepare('SELECT * FROM donations').get(),before);
+  assert.equal(f.calls.filter(c=>c.options.method==='POST').length,posts);
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM donation_provider_settings').get().n,0);
+  f.objects.get(paid.charge).payment_method_details={card:{last4:'3220',three_d_secure:{result:'authenticated'}}};
+  assert.equal((await verifySandboxCardScenario(f.env,c.donationId,'3ds',f.send)).verified,true);
+  f.objects.get(paid.charge).amount=1;
+  await assert.rejects(verifySandboxCardScenario(f.env,c.donationId,'3ds',f.send),/attribution/);
+ }finally{f.sql.close();}
+});

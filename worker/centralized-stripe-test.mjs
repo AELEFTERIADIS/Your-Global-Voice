@@ -231,11 +231,26 @@ export async function refundCentralStripeSandbox(env,donationId,requestId,send=f
 export async function verifySandboxCardScenario(env,donationId,scenario,send=fetch){
  requireTest(env);await verifyStripeTestAccount(env,send);if(!['decline','3ds'].includes(scenario))throw Error('Known sandbox scenario required.');
  const row=await stmt(env,"SELECT * FROM donations WHERE id=? AND provider='stripe'",donationId).first();if(!row?.checkout_reference)throw Error('Known sandbox Session required.');const options=await optionsFor(env,row),session=await api(env,'checkout/sessions/'+row.checkout_reference,send);validateSession(row,options,session);
- let verified=false;if(ref(session.payment_intent)){
+ let verified=false;
+ const diagnostics={sessionStatus:session.status||null,paymentStatus:null,amountReceivedCents:null,cardLast4:null,wallet:null,threeDSResult:null,declineCode:null,reason:'no_payment_intent'};
+ if(ref(session.payment_intent)){
   const pi=await api(env,'payment_intents/'+ref(session.payment_intent),send);if(pi.amount!==row.amount_cents||pi.currency!=='usd')throw Error('Scenario payment mismatch.');validateMetadata(row,options,pi.metadata);
+  diagnostics.paymentStatus=pi.status;diagnostics.amountReceivedCents=pi.amount_received;
+  const code=pi.last_payment_error?.code;diagnostics.declineCode=/^[a-z_]{1,64}$/.test(code||'')?code:null;
+  if(ref(pi.latest_charge)){
+   const charge=await api(env,'charges/'+ref(pi.latest_charge),send);
+   if(ref(charge.payment_intent)!==pi.id||charge.amount!==row.amount_cents||charge.currency!=='usd')throw Error('Scenario charge attribution mismatch.');
+   const card=charge.payment_method_details?.card;
+   diagnostics.cardLast4=/^\d{4}$/.test(card?.last4||'')?card.last4:null;
+   diagnostics.wallet=card?.wallet?.type?(['apple_pay','google_pay','link'].includes(card.wallet.type)?card.wallet.type:'other'):null;
+   const result=card?.three_d_secure?.result;
+   diagnostics.threeDSResult=['authenticated','attempt_acknowledged','exempted','failed','not_supported','processing_error'].includes(result)?result:null;
+  }
   if(scenario==='decline')verified=pi.status==='requires_payment_method'&&pi.amount_received===0&&pi.last_payment_error?.code==='card_declined'&&row.status!=='completed';
-  else if(pi.status==='succeeded'&&ref(pi.latest_charge)){const charge=await api(env,'charges/'+ref(pi.latest_charge),send);verified=ref(charge.payment_intent)===pi.id&&charge.payment_method_details?.card?.three_d_secure?.result==='authenticated';}
+  else verified=pi.status==='succeeded'&&diagnostics.threeDSResult==='authenticated';
+  diagnostics.reason=verified?'verified':scenario==='decline'&&pi.amount_received>0?'unexpected_settlement':diagnostics.wallet?'wallet_used_in_card_scenario':diagnostics.cardLast4&&diagnostics.cardLast4!==(scenario==='3ds'?'3220':'0002')?'different_card_used':scenario==='3ds'?'three_ds_not_authenticated':'provider_decline_not_observed';
  }
+
  if(verified)await stmt(env,'INSERT INTO donation_provider_settings(name,value,updated_at) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at','stripe_scenario_'+scenario,JSON.stringify({accountId:env.STRIPE_EXPECTED_ACCOUNT_ID,donationId}),new Date().toISOString()).run();
- return {testMode:true,scenario,verified};
+ return {testMode:true,scenario,verified,diagnosticsVersion:1,diagnostics};
 }

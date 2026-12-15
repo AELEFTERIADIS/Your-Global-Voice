@@ -29,3 +29,25 @@ The default consolidated command now uses the card-only existing run. It never d
 The private gateway defaults to card-only. Unverified ACH and PayPal are not accepted by that gateway. Native Stripe-hosted wallets require their own verification/restriction before a production release; card-only API selection does not itself hide wallets inside Stripe Checkout.
 
 Use Stripe Dashboard for native subscription management, refunds and disputes, and PayPal's native management for supported PayPal payments. No custom donor billing portal, subscription scheduler or financial accounting system is introduced. The existing D1 records serve attribution, retry safety and signed payment confirmation; test-only renewal/refund endpoints remain test utilities, not production financial-management APIs. Cause/project metadata, exact custom amounts and Stripe monthly Checkout are unchanged.
+
+## Investigate only the two original card exceptions
+
+Run `node scripts/inspect-existing-card-scenarios.mjs` on the authenticated operator Mac. It requires the original run and both original transaction IDs. It reads authoritative Stripe Session, PaymentIntent and Charge objects under the pinned REST version. The report includes only sanitized status, received amount, card last four digits, wallet type, 3DS result and decline code. Successful payments, the original run file and original Sessions are never replaced.
+
+If the existing endpoint lacks diagnostics version 1, the command preserves the current test Worker version, uploads this code-only update to that same Worker using a temporary configuration with no vars section and `--keep-vars`, then verifies the binding inventory stayed identical. There are no migrations, resource creation, credential changes, checkout creation or website deployment. Re-running on an already updated Worker skips the deployment.
+
+The diagnostic cannot turn a settled payment into a declined payment or assume 3DS happened. Any required fresh failed-scenario test must retain a link to the original anomaly and be restricted to the failed scenario; do not replay the successful purpose, custom amount, subscription, refund or dispute matrix.
+
+## Final production verification gates
+
+Before requesting live activation approval, verify all of the following against the intended live receiving account and the exact reviewed release:
+
+- Real account identity and USD/card capabilities; production secrets and webhook signing secret stored only in the existing backend environment, isolated from sandbox credentials. No live credentials belong in HTML, JavaScript or Git.
+- Native hosted Checkout validates server-side designation/project, amount and monthly frequency, retains idempotent retry behavior, and carries matching metadata into payments/subscriptions. No custom subscription scheduler or financial-management interface is required.
+- Signed production webhook delivery, replay deduplication and exact ledger attribution; successful browser redirects are never payment confirmation. Production and sandbox records must not be mixed.
+- Public checkout gateway authenticates/validates browser origins and allowed methods, rate-limits requests, prevents arbitrary provider redirects and never exposes the operator admin token. The current loopback gateway is a sandbox review tool, not this production gateway.
+- Unverified ACH/PayPal and wallet methods stay unavailable both in website controls and provider-hosted Checkout; restricting the website radio buttons alone is insufficient.
+- Resolve the two failed card scenarios using provider evidence, retain the successful refund/dispute evidence, check the approved forms on desktop/tablet/mobile, and verify cancellation/return behavior without treating it as settlement.
+- Preserve the reviewed rollback release and temporary checkout notice. Obtain explicit final activation approval before exposing live Checkout. Any real charge-based production smoke test needs explicit authorization; do not create an unsolicited live donation.
+
+These are verification requirements, not a statement that live activation is ready or that production checks have passed.
