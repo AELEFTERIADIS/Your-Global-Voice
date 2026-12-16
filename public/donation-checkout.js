@@ -17,7 +17,7 @@ function selection(button){
 }
 function supported(button){try{const s=selection(button);return status.available&&status.mode===expectedMode&&status.methods[s.method]?.includes(s.frequency);}catch{return false;}}
 function refresh(){
- const element=root();if(configuration&&element){for(const radio of element.querySelectorAll('[name="md-method"],[name="giving-method"]'))radio.disabled=!status.available||!status.methods[radio.value]?.length;const ach=element.querySelector('[name="md-method"][value="ach"]');if(ach){const enabled=status.available&&status.methods.ach?.length>0;ach.disabled=!enabled;const note=ach.closest('label').querySelector('small');if(note)note.hidden=!!enabled;}}
+ const element=root();const frequency=element?.querySelector('[name="giving-frequency"]:checked')?.value||'once';if(configuration&&element){for(const radio of element.querySelectorAll('[name="md-method"],[name="giving-method"]'))radio.disabled=!status.available||!status.methods[radio.value]?.includes(frequency);const ach=element.querySelector('[name="md-method"][value="ach"]');if(ach){const enabled=status.available&&status.methods.ach?.includes(frequency);ach.disabled=!enabled;const note=ach.closest('label').querySelector('small');if(note)note.hidden=!!enabled;}}
  const button=document.querySelector('.md-donate');if(button&&configuration)button.disabled=busy||!supported(button);
 }
 async function request(path,data){const url=new URL(path,new URL(configuration.content.endsWith('/')?configuration.content:configuration.content+'/',location.href));const response=await fetch(url,{method:data?'POST':'GET',credentials:expectedMode==='live'?'omit':'same-origin',redirect:'error',headers:data?{'Content-Type':'application/json'}:{},...(data?{body:JSON.stringify(data)}:{})});let value;try{value=await response.json();}catch{throw Error('Checkout service returned an unreadable response. No payment is confirmed.');}if(!response.ok)throw Error(typeof value.message==='string'?value.message:'Checkout could not be started. Please keep your selections and try again.');return value;}
@@ -35,16 +35,16 @@ document.addEventListener('click',async event=>{
  if(!supported(button)){announce('This payment method and frequency are not currently available. No payment was started.');return;}
  let paypalWindow;
  try{
-  if(expectedMode==='live'&&actionMethod(button)!=='card')throw Error('Only card donations are available.');
-  if(actionMethod(button)==='paypal'){paypalWindow=window.open('about:blank','ygv-paypal-sandbox');if(paypalWindow)paypalWindow.opener=null;else throw Error('Allow the PayPal sandbox window, then retry with the same selections.');}
-  busy=true;refresh();const selected=selection(button);if(selected.method==='paypal'&&selected.frequency!=='once')throw Error('Monthly PayPal is not configured. Choose monthly card/bank payment or one-time PayPal.');
+  if(expectedMode==='live'&&!['card','ach','paypal'].includes(actionMethod(button)))throw Error('This payment method is not available.');
+  if(expectedMode==='sandbox'&&actionMethod(button)==='paypal'){paypalWindow=window.open('about:blank','ygv-paypal-sandbox');if(paypalWindow)paypalWindow.opener=null;else throw Error('Allow the PayPal sandbox window, then retry with the same selections.');}
+  busy=true;refresh();const selected=selection(button);if(selected.method==='paypal'&&!status.methods.paypal?.includes(selected.frequency))throw Error('This PayPal frequency is not available.');
   const fingerprint=JSON.stringify(selected);let saved;try{saved=JSON.parse(sessionStorage.getItem('ygv-donation-attempt'));}catch{}
   if(!saved||saved.fingerprint!==fingerprint){saved={fingerprint,requestId:crypto.randomUUID()};sessionStorage.setItem('ygv-donation-attempt',JSON.stringify(saved));}
   const input=donationIntent({...selected,paymentMethod:selected.method==='paypal'?'card':selected.method,requestId:saved.requestId});if(selected.method==='paypal')input.provider='paypal';
-  announce(expectedMode==='live'?'Opening secure Stripe checkout.':'Opening secure SANDBOX checkout. No real payment will be processed.');const response=await request('checkout',input);
-  if(expectedMode==='live'?(response.testMode!==false||response.mode!=='live'||!/^cs_live_[A-Za-z0-9]+$/.test(response.checkoutReference||'')):response.testMode!==true)throw Error('Checkout mode differs.');const target=new URL(response.approvalURL);
-  const provider=input.provider==='paypal'?'paypal':'stripe',allowed=provider==='paypal'?'https://www.sandbox.paypal.com':'https://checkout.stripe.com';if(target.origin!==allowed||target.username||target.password)throw Error('Unexpected Checkout destination.');
-  if(provider==='paypal'){
+  announce(expectedMode==='live'?(input.provider==='paypal'?'Opening secure PayPal checkout.':'Opening secure Stripe checkout.'):'Opening secure SANDBOX checkout. No real payment will be processed.');const response=await request('checkout',input);
+  if(expectedMode==='live'?(response.testMode!==false||response.mode!=='live'||!(input.provider==='paypal'?(input.frequency==='monthly'?/^I-[A-Z0-9]{5,48}$/:/^[A-Z0-9]{10,32}$/):/^cs_live_[A-Za-z0-9]+$/).test(response.checkoutReference||'')):response.testMode!==true)throw Error('Checkout mode differs.');const target=new URL(response.approvalURL);
+  const provider=input.provider==='paypal'?'paypal':'stripe',allowed=provider==='paypal'?(expectedMode==='live'?'https://www.paypal.com':'https://www.sandbox.paypal.com'):'https://checkout.stripe.com';if(target.origin!==allowed||target.username||target.password)throw Error('Unexpected Checkout destination.');
+  if(provider==='paypal'&&expectedMode==='sandbox'){
    paypalWindow.location=target.href;announce('Complete PayPal Sandbox approval in the opened window. Waiting for verified capture.');
    for(let i=0;i<120;i++){await new Promise(resolve=>setTimeout(resolve,4000));const result=await request('paypal-status',{donationId:response.donationId});if(result.paymentVerified===true){announce('Sandbox payment verified. Thank you. No real payment was processed.');sessionStorage.removeItem('ygv-donation-attempt');return;}}
    announce('PayPal sandbox payment is not yet verified. Keep this page open or check the saved test report before retrying.');
@@ -53,4 +53,4 @@ document.addEventListener('click',async event=>{
 },true);
 
 // Support the return URL of checkouts created before the confirmation page existed.
-if(expectedMode==='live'&&new URLSearchParams(location.search).get('checkout')==='returned')location.replace('donation-thank-you.html');
+if(expectedMode==='live'&&new URLSearchParams(location.search).get('checkout')==='returned'){let attempt;try{attempt=JSON.parse(sessionStorage.getItem('ygv-donation-attempt'));}catch{}location.replace('donation-thank-you.html'+(attempt?.requestId?'?request_id='+encodeURIComponent(attempt.requestId):''));}
