@@ -1,7 +1,7 @@
 // Operator-only isolated ACH retry using existing authenticated sandbox backend.
 // Only the approved sandbox diagnostic may deploy; no credentials/configuration changes or original-run writes.
 import {readFile,writeFile,rename,stat} from 'node:fs/promises';import {realpathSync} from 'node:fs';import {homedir} from 'node:os';import {resolve} from 'node:path';import {randomUUID} from 'node:crypto';import {fileURLToPath} from 'node:url';import {execFileSync} from 'node:child_process';import {setTimeout as delay} from 'node:timers/promises';
-import {ensureSandboxAchDiagnostic} from './ensure-sandbox-ach-diagnostic.mjs';import {retryGooglePay} from './retry-google-pay.mjs';import {validateSession,verifyLedgerReport} from './run-stripe-sandbox-verification.mjs';
+import {readSandboxAchDiagnostic,ensureSandboxAchDiagnostic} from './ensure-sandbox-ach-diagnostic.mjs';import {retryGooglePay} from './retry-google-pay.mjs';import {validateSession,verifyLedgerReport} from './run-stripe-sandbox-verification.mjs';
 const account='acct_1UPjs98UB0tJCYmG',run='d27fceb5-52fe-4989-b13f-81337c4b75dc',origin='https://ygvoice-donations-test.andyelft.workers.dev';
 export const achCase=Object.freeze({designationId:'animal-welfare',amountCents:1000,frequency:'once',paymentMethod:'ach'});
 export function expiredAchIsSafe(session,pi,charge,evidence,hasSignedExpiry){
@@ -21,7 +21,7 @@ export async function retryAch(args=process.argv.slice(2)){
  const post=async(path,data)=>{const response=await fetch(origin+path,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(35000)});if(!response.ok){const error=Error('Existing sandbox '+path+' returned HTTP '+response.status+'. Preserve saved IDs.');error.httpStatus=response.status;throw error;}const value=await response.json();if(value.testMode!==true)throw Error('Test mode not verified.');return value;};
  const initial=await ensureSandboxAchDiagnostic(post,old.session.donationId);
  const inspectProvider=async entry=>{
-  validateSession(entry);const report=await post('/test/stripe/ach-diagnostics',{donationId:entry.donationId});
+  validateSession(entry);const report=await readSandboxAchDiagnostic(post,entry.donationId);
   if(report.diagnosticsVersion!=='ach-provider-v1'||report.accountId!==account||report.accountMatched!==true||report.checkoutReference!==entry.checkoutReference||report.donationId!==entry.donationId||report.summary?.amountCents!==1000||report.summary.currency!=='usd'||report.paymentCreated!==false||report.configurationChanged!==false)throw Error('ACH provider diagnostic identity or amount differs.');return report;
  };
  const oldProvider=initial,oldLedger=await post('/test/stripe/report',{donationId:old.session.donationId}),oldEvidence=verifyLedgerReport(oldLedger,achCase,old.session.donationId),signedExpiry=oldLedger.events.some(e=>e.donation_id===old.session.donationId&&e.event_type==='checkout.session.expired');

@@ -3,8 +3,16 @@ import {readFile,writeFile,mkdir,mkdtemp} from 'node:fs/promises';import {homedi
 import {setTimeout as delay} from 'node:timers/promises';
 import {activeVersion,validateExistingVersion} from './prepare-existing-donation-readiness.mjs';
 const root=resolve(import.meta.dirname,'..'),config=resolve(root,'worker/wrangler.ledger-test.toml'),account='acct_1UPjs98UB0tJCYmG';
+// Retry only the read-only diagnostic during deployment propagation; never Checkout creation.
+export async function readSandboxAchDiagnostic(post,donationId,{attempts=8,sleep=delay}={}){
+ for(let attempt=0;attempt<attempts;attempt++){
+  try{return await post('/test/stripe/ach-diagnostics',{donationId});}
+  catch(error){if(error.httpStatus!==404||attempt===attempts-1)throw error;await sleep(1500);}
+ }
+ throw Error('ACH diagnostic lookup did not run.');
+}
 export async function ensureSandboxAchDiagnostic(post,donationId){
- const inspect=()=>post('/test/stripe/ach-diagnostics',{donationId});let report;
+ const inspect=()=>readSandboxAchDiagnostic(post,donationId);let report;
  try{report=await inspect();}catch(error){if(error.httpStatus!==404)throw error;}
  if(!report||report.diagnosticsVersion!=='ach-provider-v1'){
   const wrangler=(args,selected=config)=>{try{return execFileSync('npx',['--yes','wrangler@4.173.1',...args,'--config',selected],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:240000,env:{...process.env,WRANGLER_SEND_METRICS:'false'}});}catch{throw Error('Existing Cloudflare sandbox authentication or code deployment failed. No Stripe CLI, credentials or production changes requested.');}};
@@ -24,9 +32,7 @@ export async function ensureSandboxAchDiagnostic(post,donationId){
   const normalize=list=>JSON.stringify([...list].sort((a,b)=>a.name.localeCompare(b.name)));
   if(normalize(bindings)!==normalize(updated.resources.bindings))throw Error('Sandbox bindings changed unexpectedly. Inspect saved rollback before proceeding.');
   console.log('Existing SANDBOX Worker diagnostic updated. All bindings retained. Rollback: '+before);
-  for(let attempt=0;attempt<8;attempt++){
-   try{report=await inspect();break;}catch(error){if(error.httpStatus!==404||attempt===7)throw error;await delay(1500);}
-  }
+  report=await inspect();
  }
  if(report?.diagnosticsVersion!=='ach-provider-v1'||report.testMode!==true||report.accountMatched!==true||report.accountId!==account||report.donationId!==donationId||report.paymentCreated!==false||report.configurationChanged!==false)throw Error('ACH sandbox provider diagnostic is not verified.');
  return report;

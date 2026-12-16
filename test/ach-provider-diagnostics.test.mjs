@@ -20,3 +20,9 @@ test('ACH diagnostic rejects live mode, another account, wrong amount and non-AC
 test('existing sandbox admin authentication protects the new read-only ACH endpoint',async()=>{
  const f=fixture();assert.equal((await handler.fetch(new Request('https://test/test/stripe/ach-diagnostics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({donationId:f.id})}),f.env)).status,403);
 });
+
+test('authenticated ACH route returns its provider response through the actual sandbox handler',async t=>{
+ const f=fixture();t.mock.method(globalThis,'fetch',f.send);
+ const request=new Request('https://test/test/stripe/ach-diagnostics',{method:'POST',headers:{Authorization:'Bearer '+f.env.DONATION_TEST_ADMIN_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({donationId:f.id})});
+ const response=await handler.fetch(request,f.env);assert.equal(response.status,200);const value=await response.json();assert.equal(value.diagnosticsVersion,'ach-provider-v1');assert.equal(value.donationId,f.id);assert.equal(value.summary.paymentIntentStatus,'processing');assert.equal(value.summary.paymentMethodType,'us_bank_account');
+});
