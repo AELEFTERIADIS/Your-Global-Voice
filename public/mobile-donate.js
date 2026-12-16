@@ -15,7 +15,7 @@
   let opener;trigger.addEventListener('click',event=>{event.preventDefault();opener=document.activeElement;dialog.showModal();dialog.scrollTop=0;});
   dialog.querySelector('.bank-modal-x').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>opener?.focus({preventScroll:true}));
  }
- const methodNames={card:'Credit / Debit Card',paypal:'PayPal'};
+ const methodNames={card:'Credit / Debit Card',paypal:'PayPal',ach:'Bank Account (ACH)'};
  function update(){
   const selected=root.querySelector('[name=giving-amount]:checked').value,frequency=root.querySelector('[name=giving-frequency]:checked').value,method=root.querySelector('[name=md-method]:checked').value;
   root.querySelector('.md-custom').hidden=selected!=='custom';custom.disabled=selected!=='custom';
