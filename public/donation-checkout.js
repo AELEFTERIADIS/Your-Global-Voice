@@ -5,7 +5,7 @@ const expectedMode=configuration?.dataset.mode==='live'?'live':'sandbox';
 const status={available:false,mode:null,methods:{}};let busy=false;
 const root=()=>document.querySelector('.mobile-donate')||document.querySelector('.give-central')||document.querySelector('.donation-page .donation-selector');
 function announce(text){const node=document.querySelector('.mobile-donate #payment-status,.give-central #give-review-status,.donation-page #payment-status');if(node){node.hidden=false;node.setAttribute('role','status');node.textContent=text;}}
-function actionMethod(button){if(button?.matches('.donation-method-choice'))return button.classList.contains('donation-paypal')?'paypal':'card';const element=root();return element?.querySelector('[name="md-method"]:checked,[name="giving-method"]:checked')?.value||'card';}
+function actionMethod(button){if(button?.matches('.donation-method-choice'))return button.classList.contains('donation-ach')?'ach':button.classList.contains('donation-paypal')?'paypal':'card';const element=root();return element?.querySelector('[name="md-method"]:checked,[name="giving-method"]:checked')?.value||'card';}
 function selection(button){
  const element=root();if(!element)throw Error('Donation controls are unavailable.');
  let purposeId='general-support',projectId;
@@ -17,7 +17,14 @@ function selection(button){
 }
 function supported(button){try{const s=selection(button);return status.available&&status.mode===expectedMode&&status.methods[s.method]?.includes(s.frequency);}catch{return false;}}
 function refresh(){
- const element=root();const frequency=element?.querySelector('[name="giving-frequency"]:checked')?.value||'once';if(configuration&&element){for(const radio of element.querySelectorAll('[name="md-method"],[name="giving-method"]'))radio.disabled=!status.available||!status.methods[radio.value]?.includes(frequency);const ach=element.querySelector('[name="md-method"][value="ach"]');if(ach){const enabled=status.available&&status.methods.ach?.includes(frequency);ach.disabled=!enabled;const note=ach.closest('label').querySelector('small');if(note)note.hidden=!!enabled;}}
+ const element=root();
+ // Expose an activated bank method in the retained legacy selector using its
+ // existing button structure and styles; never add an unavailable method.
+ if(configuration&&status.available&&element?.classList.contains('donation-selector')&&status.methods.ach?.length&&!document.querySelector('.donation-method-choice.donation-ach')){
+  const choices=element.querySelector('.donation-payment-actions'),card=choices?.querySelector('.donation-method-choice:not(.donation-paypal)');
+  if(card){const bank=card.cloneNode(true);bank.classList.add('donation-ach');bank.href='#payment-status';bank.removeAttribute('target');bank.removeAttribute('rel');bank.querySelector('.payment-choice-label').textContent='Bank Account (ACH)';bank.querySelector('.payment-choice-detail').textContent='Secure bank checkout';choices.append(bank);}
+ }
+ const frequency=element?.querySelector('[name="giving-frequency"]:checked')?.value||'once';if(configuration&&element){for(const radio of element.querySelectorAll('[name="md-method"],[name="giving-method"]'))radio.disabled=!status.available||!status.methods[radio.value]?.includes(frequency);const ach=element.querySelector('[name="md-method"][value="ach"]');if(ach){const enabled=status.available&&status.methods.ach?.includes(frequency);ach.disabled=!enabled;const note=ach.closest('label').querySelector('small');if(note)note.hidden=!!enabled;}}
  const button=document.querySelector('.md-donate');if(button&&configuration)button.disabled=busy||!supported(button);
 }
 async function request(path,data){const url=new URL(path,new URL(configuration.content.endsWith('/')?configuration.content:configuration.content+'/',location.href));const response=await fetch(url,{method:data?'POST':'GET',credentials:expectedMode==='live'?'omit':'same-origin',redirect:'error',headers:data?{'Content-Type':'application/json'}:{},...(data?{body:JSON.stringify(data)}:{})});let value;try{value=await response.json();}catch{throw Error('Checkout service returned an unreadable response. No payment is confirmed.');}if(!response.ok)throw Error(typeof value.message==='string'?value.message:'Checkout could not be started. Please keep your selections and try again.');return value;}
