@@ -73,12 +73,12 @@ export async function productionPreflight(env,send=fetch){
  const defaults=configs?.data?.filter(x=>x.is_default===true&&x.active===true&&x.livemode===true)||[];
  report.cardConfigurationVerified=configs?.has_more===false&&defaults.length===1&&defaults[0].card?.available===true&&defaults[0].card?.display_preference?.value==='on';
  report.achConfigurationVerified=configs?.has_more===false&&defaults.length===1&&defaults[0].us_bank_account?.available===true&&defaults[0].us_bank_account?.display_preference?.value==='on';
- const walletsOptedIn=env.CENTRALIZED_STRIPE_WALLETS_ENABLED==='true',configuration=defaults[0];
+ const walletsOptedIn=env.CENTRALIZED_STRIPE_WALLETS_ENABLED==='true',configuration=defaults[0];report.walletConfiguration=Object.fromEntries(['apple_pay','google_pay','link'].map(name=>[name,{available:configuration?.[name]?.available===true,preference:configuration?.[name]?.display_preference?.value||'unknown'}]));
  report.hostedWallets={optedIn:walletsOptedIn,applePay:walletsOptedIn&&configuration?.apple_pay?.available===true&&configuration.apple_pay.display_preference?.value==='on',googlePay:walletsOptedIn&&configuration?.google_pay?.available===true&&configuration.google_pay.display_preference?.value==='on'};
  report.walletRestrictionsVerified=configs?.has_more===false&&defaults.length===1&&configuration.link?.display_preference?.value==='off'&&['apple_pay','google_pay'].every(name=>configuration[name]?.display_preference?.value==='off'||(walletsOptedIn&&configuration[name]?.available===true&&configuration[name]?.display_preference?.value==='on'));
  const endpoints=await check('webhook_inventory','webhook_endpoints?limit=100');report.webhookConfigured=endpoints?.has_more===false&&endpoints.data?.some(x=>x.livemode===true&&x.status==='enabled'&&x.url===webhookURL&&STRIPE_WEBHOOK_API_VERSIONS.includes(x.api_version)&&Array.isArray(x.enabled_events)&&STRIPE_TEST_EVENTS.every(e=>x.enabled_events.includes(e)||x.enabled_events.includes('*')))===true;
 
- report.paypal=await centralizedPayPalReadiness(env,tracedSend);
+ report.paypal=await centralizedPayPalReadiness(env,tracedSend,{inspectDisabled:true});
  return report;
 }
 async function body(request,limit){const reader=request.body?.getReader();if(!reader)throw Error('Body required.');let n=0;const chunks=[];while(true){const x=await reader.read();if(x.done)break;n+=x.value.length;if(n>limit){await reader.cancel();throw Error('Body too large.');}chunks.push(x.value);}const bytes=new Uint8Array(n);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}return bytes;}

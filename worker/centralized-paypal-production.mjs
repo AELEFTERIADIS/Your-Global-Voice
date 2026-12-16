@@ -1,4 +1,4 @@
-import {subscriptionEvents,ensureMonthlyPayPalPlan,verifyMonthlyPayPalPlan,verifyPayPalSubscription,monthlyApprovalURL,readPayPalSubscriptionPayments,verifiedMonthlyTransaction} from './paypal-subscriptions-native.mjs';
+import {paypalUsdCents,subscriptionEvents,ensureMonthlyPayPalPlan,verifyMonthlyPayPalPlan,verifyPayPalSubscription,monthlyApprovalURL,readPayPalSubscriptionPayments,verifiedMonthlyTransaction} from './paypal-subscriptions-native.mjs';
 // Provider-native one-time and monthly centralized PayPal extension. Existing credentials and CONTACT_LIMITS only; OFF by default.
 import {paypalLiveJSON} from './project-paypal.mjs';import {donationRegistry} from './donation-registry.mjs';
 const webhookURL='https://ygvoice-contact.andyelft.workers.dev/api/donations/paypal/webhook',orderEvents=['PAYMENT.CAPTURE.COMPLETED','PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED'];
@@ -6,10 +6,10 @@ const events=[...orderEvents,...subscriptionEvents];
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x),identifier=x=>typeof x==='string'&&/^[A-Z0-9]{10,32}$/.test(x),merchant=x=>typeof x==='string'&&/^[A-Z0-9]{8,32}$/.test(x);
 const json=(status,value)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}}),object=(env,id)=>env.CONTACT_LIMITS.get(env.CONTACT_LIMITS.idFromName('central-paypal:request:'+id));
 const internal=(action,data)=>new Request('https://internal/central-paypal/'+action,{method:'POST',body:JSON.stringify(data)});
-export async function centralizedPayPalReadiness(env,send=fetch){
- const result={available:false,frequency:['once'],merchantConfigured:merchant(env.CENTRALIZED_PAYPAL_MERCHANT_ID),webhookConfigured:false};
- if(env.CENTRALIZED_PAYPAL_LIVE_ENABLED!=='true'||!result.merchantConfigured||!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET||!env.PAYPAL_CENTRALIZED_WEBHOOK_ID||!env.CONTACT_LIMITS)return result;
- try{const list=await paypalLiveJSON(env,'/v1/notifications/webhooks',{},send);result.webhookConfigured=Array.isArray(list.webhooks)&&list.webhooks.some(h=>h.id===env.PAYPAL_CENTRALIZED_WEBHOOK_ID&&h.url===webhookURL&&Array.isArray(h.event_types)&&(h.event_types.some(e=>e.name==='*')||orderEvents.every(name=>h.event_types.some(e=>e.name===name))));result.available=result.webhookConfigured;if(env.CENTRALIZED_PAYPAL_MONTHLY_ENABLED==='true'&&result.available){const hook=list.webhooks.find(h=>h.id===env.PAYPAL_CENTRALIZED_WEBHOOK_ID);result.monthlyWebhookConfigured=hook.event_types.some(e=>e.name==='*')||subscriptionEvents.every(name=>hook.event_types.some(e=>e.name===name));if(result.monthlyWebhookConfigured){await paypalLiveJSON(env,'/v1/billing/plans?page_size=1',{},send);result.frequency.push('monthly');}}}
+export async function centralizedPayPalReadiness(env,send=fetch,{inspectDisabled=false}={}){
+ const enabled=env.CENTRALIZED_PAYPAL_LIVE_ENABLED==='true',result={available:false,configurationReady:false,monthlyConfigurationReady:false,frequency:['once'],merchantConfigured:merchant(env.CENTRALIZED_PAYPAL_MERCHANT_ID),webhookConfigured:false};
+ if(!enabled&&!inspectDisabled||!result.merchantConfigured||!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET||!env.PAYPAL_CENTRALIZED_WEBHOOK_ID||!env.CONTACT_LIMITS)return result;
+ try{const list=await paypalLiveJSON(env,'/v1/notifications/webhooks',{},send);result.webhookConfigured=Array.isArray(list.webhooks)&&list.webhooks.some(h=>h.id===env.PAYPAL_CENTRALIZED_WEBHOOK_ID&&h.url===webhookURL&&Array.isArray(h.event_types)&&(h.event_types.some(e=>e.name==='*')||orderEvents.every(name=>h.event_types.some(e=>e.name===name))));result.configurationReady=result.webhookConfigured;result.available=enabled&&result.webhookConfigured;if((inspectDisabled||env.CENTRALIZED_PAYPAL_MONTHLY_ENABLED==='true')&&result.configurationReady){const hook=list.webhooks.find(h=>h.id===env.PAYPAL_CENTRALIZED_WEBHOOK_ID);result.monthlyWebhookConfigured=hook.event_types.some(e=>e.name==='*')||subscriptionEvents.every(name=>hook.event_types.some(e=>e.name===name));if(result.monthlyWebhookConfigured){await paypalLiveJSON(env,'/v1/billing/plans?page_size=1',{},send);result.monthlyConfigurationReady=true;if(enabled&&env.CENTRALIZED_PAYPAL_MONTHLY_ENABLED==='true')result.frequency.push('monthly');}}}
  catch(error){result.reason=error.reason||'paypal_provider_or_webhook_unverified';if(error.httpStatus)result.httpStatus=error.httpStatus;}return result;
 }
 export async function centralizedPayPalCheckout(intent,env){
@@ -19,9 +19,9 @@ export async function centralizedPayPalCheckout(intent,env){
 }
 export function centralizedPayPalConfirmation(requestId,env){return object(env,requestId).fetch(internal('confirmation',{}));}
 function checkOrder(order,saved){
- const unit=order.purchase_units?.[0];if(!identifier(order.id)||order.id!==saved.orderId||order.purchase_units?.length!==1||unit.custom_id!==saved.intent.requestId||unit.reference_id!==saved.intent.designationId||unit.amount?.currency_code!=='USD'||unit.amount.value!==(saved.intent.amountCents/100).toFixed(2)||unit.payee?.merchant_id!==saved.merchantId)throw Error('PayPal order recipient, attribution or amount differs.');return unit;
+ const unit=order.purchase_units?.[0];if(!identifier(order.id)||order.id!==saved.orderId||order.purchase_units?.length!==1||unit.custom_id!==saved.intent.requestId||unit.reference_id!==saved.intent.designationId||unit.amount?.currency_code!=='USD'||paypalUsdCents(unit.amount.value)!==saved.intent.amountCents||unit.payee?.merchant_id!==saved.merchantId)throw Error('PayPal order recipient, attribution or amount differs.');return unit;
 }
-function checkedCapture(order,saved,capture){const unit=checkOrder(order,saved);if(!identifier(capture?.id)||!unit.payments?.captures?.some(c=>c.id===capture.id)||capture.amount?.currency_code!=='USD'||capture.amount.value!==(saved.intent.amountCents/100).toFixed(2))throw Error('PayPal capture differs.');return capture;}
+function checkedCapture(order,saved,capture){const unit=checkOrder(order,saved);if(!identifier(capture?.id)||!unit.payments?.captures?.some(c=>c.id===capture.id)||capture.amount?.currency_code!=='USD'||paypalUsdCents(capture.amount.value)!==saved.intent.amountCents)throw Error('PayPal capture differs.');return capture;}
 export async function centralizedPayPalDurable(request,env,storage,send=fetch){
  const action=new URL(request.url).pathname.split('/').pop(),data=await request.json();let saved=await storage.get('central-paypal-attempt');
  if(action==='monthly-plan'){
@@ -36,8 +36,8 @@ export async function centralizedPayPalDurable(request,env,storage,send=fetch){
   const planResponse=await object(env,'catalog:'+saved.merchantId).fetch(internal('monthly-plan',{amountCents:data.amountCents}));if(!planResponse.ok)return planResponse;const plan=await planResponse.json();
   if(!saved.subscriptionId){
    if(Date.now()-saved.created>5*60*60*1000)return json(409,{message:'Preserve this pending subscription reference and contact support.'});
-   const sub=await paypalLiveJSON(env,'/v1/billing/subscriptions',{method:'POST',headers:{'PayPal-Request-Id':'ygv-monthly:'+data.requestId,Prefer:'return=representation'},body:JSON.stringify({plan_id:plan.id,custom_id:data.requestId,application_context:{brand_name:'Your Global Voice',shipping_preference:'NO_SHIPPING',user_action:'SUBSCRIBE_NOW',return_url:'https://ygvoice.org/donation-thank-you.html?provider=paypal&request_id='+data.requestId,cancel_url:'https://ygvoice.org/donate.html?checkout=cancelled'}})},send);
-   verifyPayPalSubscription(sub,data,plan);saved.subscriptionId=sub.id;saved.planId=plan.id;saved.productId=plan.product_id;saved.approvalURL=monthlyApprovalURL(sub,false);await storage.put('central-paypal-attempt',saved);
+   const created=await paypalLiveJSON(env,'/v1/billing/subscriptions',{method:'POST',headers:{'PayPal-Request-Id':'ygv-monthly:'+data.requestId,Prefer:'return=representation'},body:JSON.stringify({plan_id:plan.id,custom_id:data.requestId,application_context:{brand_name:'Your Global Voice',shipping_preference:'NO_SHIPPING',user_action:'SUBSCRIBE_NOW',return_url:'https://ygvoice.org/donation-thank-you.html?provider=paypal&request_id='+data.requestId,cancel_url:'https://ygvoice.org/donate.html?checkout=cancelled'}})},send);
+   if(!/^I-[A-Z0-9]{5,48}$/.test(created.id||''))throw Error('Invalid subscription reference.');const sub=await paypalLiveJSON(env,'/v1/billing/subscriptions/'+created.id,{},send);if(sub.id!==created.id)throw Error('Subscription identity differs.');verifyPayPalSubscription(sub,data,plan);saved.subscriptionId=sub.id;saved.planId=plan.id;saved.productId=plan.product_id;saved.approvalURL=monthlyApprovalURL(sub,false);await storage.put('central-paypal-attempt',saved);
   }
   const sub=await paypalLiveJSON(env,'/v1/billing/subscriptions/'+saved.subscriptionId,{},send);verifyPayPalSubscription(sub,data,plan);if(sub.status==='ACTIVE')return json(409,{message:'This subscription is already active. Check its confirmation before subscribing again.'});
   return json(200,{mode:'live',testMode:false,provider:'paypal',checkoutReference:saved.subscriptionId,approvalURL:saved.approvalURL});
@@ -46,9 +46,9 @@ export async function centralizedPayPalDurable(request,env,storage,send=fetch){
   const sub=await paypalLiveJSON(env,'/v1/billing/subscriptions/'+saved.subscriptionId,{},send),plan=await paypalLiveJSON(env,'/v1/billing/plans/'+saved.planId,{},send);verifyMonthlyPayPalPlan(plan,saved.intent.amountCents,saved.productId);verifyPayPalSubscription(sub,saved.intent,plan);if(sub.id!==saved.subscriptionId)throw Error('Native subscription identity differs.');
   if(action==='subscription-webhook'){
    const key='paypal-sub-event:'+data.eventId;if(await storage.get(key))return json(200,{duplicate:true});let transaction=null;
-   if(data.type.startsWith('PAYMENT.SALE.')){const list=await readPayPalSubscriptionPayments(sub,(path,options)=>paypalLiveJSON(env,path,options,send),{atTime:data.occurredAt});transaction=list.find(t=>t.id===data.transactionId);if(!transaction)throw Error('Sale is absent from the canonical subscription history.');const amount=transaction.amount_with_breakdown?.gross_amount;if(amount?.currency_code!=='USD'||amount.value!==(saved.intent.amountCents/100).toFixed(2))throw Error('Monthly PayPal amount differs.');}
-   await storage.put(key,{eventId:data.eventId,type:data.type,status:sub.status,transactionId:transaction?.id||null});
-   if(data.type==='PAYMENT.SALE.COMPLETED'&&verifiedMonthlyTransaction(transaction,saved.intent.amountCents)&&!saved.signedInitialSale){saved.signedInitialSale={id:transaction.id,time:transaction.time};await storage.put('central-paypal-attempt',saved);}return json(200,{received:true});
+   if(data.type.startsWith('PAYMENT.SALE.')){const list=await readPayPalSubscriptionPayments(sub,(path,options)=>paypalLiveJSON(env,path,options,send),{atTime:data.occurredAt});transaction=list.find(t=>t.id===data.transactionId);if(!transaction)throw Error('Sale is absent from the canonical subscription history.');const amount=transaction.amount_with_breakdown?.gross_amount;if(amount?.currency_code!=='USD'||paypalUsdCents(amount.value)!==saved.intent.amountCents)throw Error('Monthly PayPal amount differs.');}
+   if(data.type==='PAYMENT.SALE.COMPLETED'&&verifiedMonthlyTransaction(transaction,saved.intent.amountCents)&&!saved.signedInitialSale){saved.signedInitialSale={id:transaction.id,time:transaction.time};await storage.put('central-paypal-attempt',saved);}
+   await storage.put(key,{eventId:data.eventId,type:data.type,status:sub.status,transactionId:transaction?.id||null});return json(200,{received:true});
   }
   if(action==='confirmation'){
    if(!saved.signedInitialSale)return json(200,{paymentVerified:false,status:['CANCELLED','EXPIRED','SUSPENDED'].includes(sub.status)?'failed':'processing'});
@@ -81,8 +81,8 @@ export async function centralizedPayPalDurable(request,env,storage,send=fetch){
  if(action==='webhook'){
   if(data.order.id!==saved.orderId)return json(409,{message:'PayPal order differs.'});const capture=checkedCapture(data.order,saved,data.capture);
   const eventKey='central-paypal-event:'+data.eventId;if(await storage.get(eventKey))return json(200,{duplicate:true});
-  await storage.put(eventKey,{eventId:data.eventId,type:data.type,captureId:capture.id,status:capture.status});
-  if(data.type==='PAYMENT.CAPTURE.COMPLETED'&&capture.status==='COMPLETED'){saved.signedCaptureId=capture.id;await storage.put('central-paypal-attempt',saved);}return json(200,{received:true});
+  if(data.type==='PAYMENT.CAPTURE.COMPLETED'&&capture.status==='COMPLETED'){saved.signedCaptureId=capture.id;await storage.put('central-paypal-attempt',saved);}
+  await storage.put(eventKey,{eventId:data.eventId,type:data.type,captureId:capture.id,status:capture.status});return json(200,{received:true});
  }
  return json(404,{message:'Not found.'});
 }
