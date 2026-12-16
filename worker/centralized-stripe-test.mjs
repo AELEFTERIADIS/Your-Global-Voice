@@ -244,3 +244,24 @@ export async function verifySandboxCardScenario(env,donationId,scenario,send=fet
  if(verified)await stmt(env,'INSERT INTO donation_provider_settings(name,value,updated_at) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at','stripe_scenario_'+scenario,JSON.stringify({accountId:env.STRIPE_EXPECTED_ACCOUNT_ID,donationId}),new Date().toISOString()).run();
  return {testMode:true,scenario,verified,diagnosticsVersion:1,diagnostics};
 }
+
+// Read-only Google Pay diagnosis. No settings/evidence writes or Checkout creation.
+export async function diagnoseSandboxGooglePay(env,donationId,send=fetch){
+ requireTest(env);await verifyStripeTestAccount(env,send);
+ if(!/^[a-f0-9-]{36}$/i.test(donationId||''))throw Error('Known donation required.');
+ const row=await stmt(env,"SELECT * FROM donations WHERE id=? AND provider='stripe'",donationId).first();
+ if(!row?.checkout_reference)throw Error('Existing sandbox Session required.');
+ const options=await optionsFor(env,row),session=await api(env,'checkout/sessions/'+encodeURIComponent(row.checkout_reference),send);validateSession(row,options,session);
+ const configs=await api(env,'payment_method_configurations?limit=100',send),configurationId=ref(session.payment_method_configuration_details?.id);
+ const candidates=configs.data.filter(c=>configurationId?c.id===configurationId:c.is_default===true&&c.active===true),config=candidates.length===1?candidates[0]:null;
+ let actualWallet=null,amountReceivedCents=0;
+ if(ref(session.payment_intent)){
+  const pi=await api(env,'payment_intents/'+encodeURIComponent(ref(session.payment_intent)),send);validateMetadata(row,options,pi.metadata);
+  if(pi.amount!==row.amount_cents||pi.currency!=='usd')throw Error('Payment differs.');amountReceivedCents=pi.amount_received;
+  if(ref(pi.latest_charge)){const charge=await api(env,'charges/'+encodeURIComponent(ref(pi.latest_charge)),send);if(ref(charge.payment_intent)!==pi.id||charge.amount!==row.amount_cents||charge.currency!=='usd')throw Error('Charge differs.');const wallet=charge.payment_method_details?.card?.wallet?.type;actualWallet=['google_pay','apple_pay','link'].includes(wallet)?wallet:wallet?'other':null;}
+ }
+ const configState=config?{source:configurationId?'session_configuration':'current_default',googlePayAvailable:config.google_pay?.available===true,googlePayPreference:config.google_pay?.display_preference?.value||'unknown'}:null;
+ const settled=session.payment_status==='paid',automaticTaxEnabled=session.automatic_tax?.enabled===true,shippingAddressCollected=!!session.shipping_address_collection;
+ const reason=settled?(actualWallet==='google_pay'?'google_pay_payment_observed':'settled_without_google_pay'):session.status==='expired'?'existing_session_expired':!session.payment_method_types?.includes('card')?'session_excludes_cards':!configState?'configuration_unverified':!configState.googlePayAvailable?'google_pay_unavailable_in_configuration':configState.googlePayPreference!=='on'?'google_pay_not_enabled':automaticTaxEnabled&&!shippingAddressCollected?'possible_automatic_tax_wallet_filter':'eligible_browser_profile_check_required';
+ return {testMode:true,accountMatched:true,sessionStatus:session.status,paymentStatus:session.payment_status,amountReceivedCents,actualWallet,configuration:configState,automaticTaxEnabled,shippingAddressCollected,reason,browserEligibilityVerified:false,paymentCreated:false,configurationChanged:false};
+}
