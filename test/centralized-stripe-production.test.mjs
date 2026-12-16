@@ -124,6 +124,7 @@ test('hosted Apple Pay and Google Pay require explicit opt-in; Link remains excl
  const send=async url=>Response.json(url.endsWith('/account')?{id:'acct_fixture',charges_enabled:true,capabilities:{card_payments:'active'}}:url.endsWith('/balance')?{livemode:true}:{has_more:false,data:url.includes('/payment_method_configurations')?[config]:[]});
  assert.equal((await productionPreflight(env,send)).walletRestrictionsVerified,false);
  const enabled=await productionPreflight({...env,CENTRALIZED_STRIPE_WALLETS_ENABLED:'true'},send);assert.equal(enabled.walletRestrictionsVerified,true);assert.deepEqual(enabled.hostedWallets,{optedIn:true,applePay:true,googlePay:true});
+ config.google_pay.available=false;const unavailable=await productionPreflight({...env,CENTRALIZED_STRIPE_WALLETS_ENABLED:'true'},send);assert.equal(unavailable.cardConfigurationVerified,true);assert.equal(unavailable.walletRestrictionsVerified,true);assert.equal(unavailable.hostedWallets.googlePay,false);
  config.link.display_preference.value='on';assert.equal((await productionPreflight({...env,CENTRALIZED_STRIPE_WALLETS_ENABLED:'true'},send)).walletRestrictionsVerified,false);
  const p=productionCheckoutParams(productionIntent(input()));assert.equal(p.get('payment_method_types[0]'),'card');assert.equal(p.get('payment_method_types[1]'),null);
 });

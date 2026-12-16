@@ -104,10 +104,12 @@ test('Pages workflow connects the confirmed production Worker and isolates its p
 test('all three configured website origins receive exact CORS headers for initialization, preflight and submission', async () => {
   const config = await readFile(new URL('../worker/wrangler.toml', import.meta.url), 'utf8');
   assert.match(config, /^keep_vars = true$/m);
-  // Only nonsecret PayPal identifiers may be versioned. Credentials, account
-  // pins and activation flags must continue to come from preserved bindings.
+  // Only nonsecret identifiers and the five owner-approved new-method switches
+  // may be versioned. Existing card/account settings and credentials stay preserved.
   const variableNames = [...config.matchAll(/^([A-Z][A-Z0-9_]*)\s*=/gm)].map(match => match[1]);
-  assert.deepEqual(variableNames.sort(), ['CENTRALIZED_PAYPAL_MERCHANT_ID', 'PAYPAL_CENTRALIZED_WEBHOOK_ID']);
+  const activationNames = ['CENTRALIZED_STRIPE_WALLETS_ENABLED', 'CENTRALIZED_STRIPE_ACH_LIVE_ENABLED', 'CENTRALIZED_STRIPE_ACH_MONTHLY_ENABLED', 'CENTRALIZED_PAYPAL_LIVE_ENABLED', 'CENTRALIZED_PAYPAL_MONTHLY_ENABLED'];
+  assert.deepEqual(variableNames.sort(), ['CENTRALIZED_PAYPAL_MERCHANT_ID', 'PAYPAL_CENTRALIZED_WEBHOOK_ID', ...activationNames].sort());
+  for (const name of activationNames) assert.match(config, new RegExp('^' + name + ' = "true"$', 'm'));
   assert.match(config, /^CENTRALIZED_PAYPAL_MERCHANT_ID = "[A-Z0-9]{8,32}"$/m);
   assert.match(config, /^PAYPAL_CENTRALIZED_WEBHOOK_ID = "[A-Z0-9]{5,64}"$/m);
   const expected = ['https://aelefteriadis.github.io', 'https://ygvoice.org', 'https://www.ygvoice.org'];

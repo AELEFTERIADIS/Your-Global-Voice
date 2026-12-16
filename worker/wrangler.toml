@@ -9,9 +9,15 @@ keep_vars = true
 
 [vars]
 # Nonsecret identifiers for the existing live PayPal application.
-# Activation flags and encrypted credentials remain managed in Cloudflare.
+# Approved new-method activation is versioned; existing card settings and
+# encrypted credentials remain preserved in Cloudflare.
 CENTRALIZED_PAYPAL_MERCHANT_ID = "74FQPKREEM5QC"
 PAYPAL_CENTRALIZED_WEBHOOK_ID = "03455963GU637872P"
+CENTRALIZED_STRIPE_WALLETS_ENABLED = "true"
+CENTRALIZED_STRIPE_ACH_LIVE_ENABLED = "true"
+CENTRALIZED_STRIPE_ACH_MONTHLY_ENABLED = "true"
+CENTRALIZED_PAYPAL_LIVE_ENABLED = "true"
+CENTRALIZED_PAYPAL_MONTHLY_ENABLED = "true"
 
 [[durable_objects.bindings]]
 name = "CONTACT_LIMITS"
