@@ -1,5 +1,5 @@
 import {paypalSandboxNative} from './donation-test-service.mjs';import {createPendingDonation} from './donation-ledger.mjs';import {resolveTestDesignation} from './donation-test-designations.mjs';
-import {ensureMonthlyPayPalPlan,verifyMonthlyPayPalPlan,verifyPayPalSubscription,monthlyApprovalURL,readPayPalSubscriptionPayments,verifiedMonthlyTransaction} from './paypal-subscriptions-native.mjs';
+import {inspectMonthlyPayPalPlan,paypalUsdCents,ensureMonthlyPayPalPlan,verifyMonthlyPayPalPlan,verifyPayPalSubscription,monthlyApprovalURL,readPayPalSubscriptionPayments,verifiedMonthlyTransaction} from './paypal-subscriptions-native.mjs';
 const tables=['donation_paypal_subscriptions','donation_paypal_subscription_payments'];
 const query=(env,sql,...values)=>env.DONATION_DB.prepare(sql).bind(...values),required=env=>{if(env.DONATION_TEST_MODE!=='true'||!env.DONATION_DB)throw Error('Existing sandbox required.');};
 const cache=env=>({get:async key=>{const r=await query(env,'SELECT value FROM donation_provider_settings WHERE name=?','paypal_monthly_'+key).first();return r?JSON.parse(r.value):null;},put:async(key,value)=>query(env,'INSERT INTO donation_provider_settings(name,value,updated_at) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at','paypal_monthly_'+key,JSON.stringify(value),new Date().toISOString()).run()});
@@ -7,8 +7,8 @@ export async function paypalSubscriptionReadiness(env,send=fetch){
  required(env);const list=(await query(env,"SELECT name FROM sqlite_master WHERE type='table'").all()).results,missing=tables.filter(t=>!list.some(r=>r.name===t)),missingColumns=[];
  const requiredColumns={donation_paypal_subscriptions:['id','donation_id','plan_id','status','approval_url','created_at'],donation_paypal_subscription_payments:['transaction_id','subscription_id','donation_id','status','amount_cents','currency','occurred_at']};
  for(const table of tables.filter(t=>!missing.includes(t))){const columns=(await query(env,'PRAGMA table_info('+table+')').all()).results;for(const column of requiredColumns[table])if(!columns.some(c=>c.name===column))missingColumns.push(table+'.'+column);}
- if(missing.length||missingColumns.length)return {testMode:true,sandboxFeaturesVersion:'recurring-payments-v2',schemaReady:false,missingTables:missing,missingColumns};
- let nativeSubscriptionAccess=false,diagnostic;try{await paypalSandboxNative(env,'/v1/billing/plans?page_size=1',{},send);nativeSubscriptionAccess=true;}catch(error){diagnostic=error.diagnostic||{reason:'native_subscription_access_unverified'};}return {testMode:true,sandboxFeaturesVersion:'recurring-payments-v2',schemaReady:true,nativeSubscriptionAccess,diagnostic,monthlyAchProviderSupport:true};
+ if(missing.length||missingColumns.length)return {testMode:true,sandboxFeaturesVersion:'recurring-payments-v3',schemaReady:false,missingTables:missing,missingColumns};
+ let nativeSubscriptionAccess=false,diagnostic;try{await paypalSandboxNative(env,'/v1/billing/plans?page_size=1',{},send);nativeSubscriptionAccess=true;}catch(error){diagnostic=error.diagnostic||{reason:'native_subscription_access_unverified'};}return {testMode:true,sandboxFeaturesVersion:'recurring-payments-v3',schemaReady:true,nativeSubscriptionAccess,diagnostic,monthlyAchProviderSupport:true};
 }
 async function stored(env,donationId,send){
  const row=await query(env,"SELECT * FROM donations WHERE id=? AND provider='paypal'",donationId).first(),saved=await query(env,'SELECT * FROM donation_paypal_subscriptions WHERE donation_id=?',donationId).first();if(!row||!saved)throw Error('Known sandbox subscription required.');
@@ -35,7 +35,7 @@ export async function paypalSubscriptionSignedEvent(event,env,send=fetch){
  const {row,sub,api}=await stored(env,saved.donation_id,send),now=new Date().toISOString();let giftId=row.id;const statements=[query(env,'UPDATE donation_paypal_subscriptions SET status=? WHERE id=?',sub.status,sub.id)];
  if(event.event_type.startsWith('PAYMENT.SALE.')){
   const transactions=await readPayPalSubscriptionPayments(sub,api,{atTime:event.create_time}),transaction=transactions.find(t=>t.id===transactionId);if(!transaction)throw Error('Signed sale is not in the canonical subscription history.');
-  const money=transaction.amount_with_breakdown?.gross_amount;if(money?.currency_code!=='USD'||money.value!==(row.amount_cents/100).toFixed(2))throw Error('Recurring amount differs.');
+  const money=transaction.amount_with_breakdown?.gross_amount;if(money?.currency_code!=='USD'||paypalUsdCents(money.value)!==row.amount_cents)throw Error('Recurring amount differs.');
   let payment=await query(env,'SELECT * FROM donation_paypal_subscription_payments WHERE transaction_id=?',transaction.id).first();
   if(!payment&&transaction.status==='COMPLETED'){
    const first=await query(env,'SELECT transaction_id FROM donation_paypal_subscription_payments WHERE subscription_id=? LIMIT 1',sub.id).first();giftId=first?await stableId('paypal-monthly-gift:'+transaction.id):row.id;
@@ -52,4 +52,13 @@ export async function paypalSubscriptionTestReport(env,donationId,send=fetch){
  required(env);const {row,sub,plan,api}=await stored(env,donationId,send),transactions=await readPayPalSubscriptionPayments(sub,api),payments=(await query(env,'SELECT p.*,d.status donation_status FROM donation_paypal_subscription_payments p JOIN donations d ON d.id=p.donation_id WHERE subscription_id=?',sub.id).all()).results,events=(await query(env,"SELECT e.provider_event_id,e.event_type,e.donation_id FROM donation_events e WHERE e.provider='paypal' AND (e.donation_id=? OR e.donation_id IN (SELECT donation_id FROM donation_paypal_subscription_payments WHERE subscription_id=?))",row.id,sub.id).all()).results;
  const paid=payments.filter(p=>p.donation_status==='completed'&&transactions.some(t=>t.id===p.transaction_id&&verifiedMonthlyTransaction(t,row.amount_cents))&&events.some(e=>e.donation_id===p.donation_id&&e.event_type==='PAYMENT.SALE.COMPLETED'&&e.provider_event_id.startsWith('WH-'))),next=sub.billing_info?.next_billing_time;
  return {testMode:true,provider:'paypal',frequency:'monthly',donationId:row.id,subscriptionId:sub.id,subscriptionStatus:sub.status,amountCents:row.amount_cents,currency:'USD',attribution:resolveTestDesignation(row.designation_id),planMonthlyVerified:plan.billing_cycles[0].frequency.interval_unit==='MONTH',initialPaymentVerified:paid.length>=1,renewalScheduled:Number.isFinite(Date.parse(next))&&Date.parse(next)>Date.now(),nextBillingTime:next||null,actualRenewalObserved:paid.length>=2,verifiedPayments:paid.length,uniquePayments:new Set(paid.map(p=>p.transaction_id)).size,signedSaleEvents:events.filter(e=>e.event_type==='PAYMENT.SALE.COMPLETED').length,monthlyVerified:sub.status==='ACTIVE'&&paid.length>=1&&Number.isFinite(Date.parse(next))&&Date.parse(next)>Date.now()};
+}
+
+// Read-only: inspect the cached native plan; never create or edit provider resources.
+export async function inspectCachedPayPalMonthlyPlan(env,amountCents,send=fetch){
+ required(env);if(!Number.isSafeInteger(amountCents)||amountCents<100||amountCents>1000000)throw Error('Invalid monthly USD amount.');
+ const productId=await cache(env).get('product'),planId=await cache(env).get('plan-usd-month-'+amountCents);
+ if(!productId||!/^P-[A-Z0-9]{10,48}$/.test(planId||''))return {testMode:true,readOnly:true,valid:false,reason:'Existing cached plan is unavailable; no replacement created.'};
+ const plan=await paypalSandboxNative(env,'/v1/billing/plans/'+planId,{},send);if(plan.id!==planId)throw Error('Native plan ID differs.');
+ return {testMode:true,readOnly:true,...inspectMonthlyPayPalPlan(plan,amountCents,productId)};
 }

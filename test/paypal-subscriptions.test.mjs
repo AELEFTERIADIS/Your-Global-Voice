@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFile} from 'node:fs/promises';
-import {ensureMonthlyPayPalPlan,verifyMonthlyPayPalPlan,verifyPayPalSubscription,monthlyApprovalURL,verifiedMonthlyTransaction} from '../worker/paypal-subscriptions-native.mjs';
+import {inspectMonthlyPayPalPlan,ensureMonthlyPayPalPlan,verifyMonthlyPayPalPlan,verifyPayPalSubscription,monthlyApprovalURL,verifiedMonthlyTransaction} from '../worker/paypal-subscriptions-native.mjs';
 import {createPayPalSubscriptionTest,paypalSubscriptionSignedEvent,paypalSubscriptionTestReport} from '../worker/paypal-subscriptions-test.mjs';
 const product={id:'PROD-FIXTURE',name:'Your Global Voice Monthly Donations',type:'SERVICE'},plan={id:'P-AAAAAAAAAAAAAAA',product_id:product.id,status:'ACTIVE',name:'YGV USD 10.00 monthly',billing_cycles:[{tenure_type:'REGULAR',sequence:1,total_cycles:0,frequency:{interval_unit:'MONTH',interval_count:1},pricing_scheme:{fixed_price:{currency_code:'USD',value:'10.00'}}}]};
 test('native monthly plans reuse existing provider product and price; reject altered cadence, fees and amount',async()=>{
@@ -30,4 +30,9 @@ test('empty native inventories with omitted arrays are accepted only with explic
  const api=async(path,options={})=>{if(path.includes('?'))return {total_items:0,total_pages:0};if(path==='/v1/catalogs/products'&&options.method==='POST'){products++;return product;}if(path==='/v1/billing/plans'&&options.method==='POST'){plans++;return plan;}return path.includes('/products/')?product:plan;};
  await ensureMonthlyPayPalPlan(1000,api,cache);await ensureMonthlyPayPalPlan(1000,api,cache);assert.equal(products,1);assert.equal(plans,1);
  await assert.rejects(()=>ensureMonthlyPayPalPlan(1000,async()=>({}),{get:async()=>null,put:async()=>{}}),/inventory unverified/);
+});
+
+test('equivalent PayPal USD formatting is accepted while real price/cadence/fee differences remain explicit',()=>{
+ for(const value of ['10','10.0','10.00']){const candidate=structuredClone(plan);candidate.billing_cycles[0].pricing_scheme.fixed_price.value=value;assert.equal(inspectMonthlyPayPalPlan(candidate,1000,product.id).valid,true);assert.equal(verifyMonthlyPayPalPlan(candidate,1000,product.id),candidate);}
+ for(const [field,change] of [['amount',p=>p.billing_cycles[0].pricing_scheme.fixed_price.value='10.01'],['interval',p=>p.billing_cycles[0].frequency.interval_unit='YEAR'],['setupFee',p=>p.payment_preferences={setup_fee:{value:'1.00'}}]]){const candidate=structuredClone(plan);change(candidate);const report=inspectMonthlyPayPalPlan(candidate,1000,product.id);assert.equal(report.valid,false);assert.equal(report.mismatches[0].field,field);assert.throws(()=>verifyMonthlyPayPalPlan(candidate,1000,product.id));}
 });
