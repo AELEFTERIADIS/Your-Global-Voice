@@ -3,11 +3,12 @@ export const subscriptionEvents=Object.freeze(['BILLING.SUBSCRIPTION.ACTIVATED',
 export function verifyMonthlyPayPalPlan(plan,amountCents,productId){
  const cycle=plan.billing_cycles?.[0];if(plan.status!=='ACTIVE'||plan.product_id!==productId||plan.billing_cycles?.length!==1||cycle.tenure_type!=='REGULAR'||cycle.sequence!==1||cycle.total_cycles!==0||cycle.frequency?.interval_unit!=='MONTH'||cycle.frequency.interval_count!==1||cycle.pricing_scheme?.fixed_price?.currency_code!=='USD'||cycle.pricing_scheme.fixed_price.value!==(amountCents/100).toFixed(2)||Number(plan.payment_preferences?.setup_fee?.value||0)!==0||Number(plan.taxes?.percentage||0)!==0)throw Error('Native PayPal plan cadence, amount or fees differ.');return plan;
 }
+function inventory(list,key){if(Array.isArray(list?.[key]))return list[key];if(list&&list[key]===undefined&&(list.total_items===0||list.total_pages===0))return [];throw Error('Native '+(key==='products'?'product':'plan')+' inventory unverified.');}
 export async function ensureMonthlyPayPalPlan(amountCents,api,cache){
  if(!Number.isSafeInteger(amountCents)||amountCents<100||amountCents>1000000)throw Error('Invalid monthly USD amount.');
  let productId=await cache.get('product');
  if(!productId){
-  let found=[];for(let page=1;page<=10;page++){const list=await api('/v1/catalogs/products?page_size=20&page='+page+'&total_required=true');if(!Array.isArray(list.products))throw Error('Native product inventory unverified.');found.push(...list.products.filter(p=>p.name==='Your Global Voice Monthly Donations'));if(list.products.length<20)break;if(page===10)throw Error('Product inventory needs review; no duplicate created.');}
+  let found=[];for(let page=1;page<=10;page++){const list=await api('/v1/catalogs/products?page_size=20&page='+page+'&total_required=true');const items=inventory(list,'products');found.push(...items.filter(p=>p.name==='Your Global Voice Monthly Donations'));if(items.length<20)break;if(page===10)throw Error('Product inventory needs review; no duplicate created.');}
   if(found.length>1)throw Error('Duplicate native donation products need review.');
   const product=found[0]||await api('/v1/catalogs/products',{method:'POST',headers:{'PayPal-Request-Id':'ygv-monthly-donation-product-v1'},body:JSON.stringify({name:'Your Global Voice Monthly Donations',type:'SERVICE',category:'CHARITY'})});productId=product.id;await cache.put('product',productId);
  }
@@ -15,7 +16,7 @@ export async function ensureMonthlyPayPalPlan(amountCents,api,cache){
  const key='plan-usd-month-'+amountCents;let planId=await cache.get(key);
  if(!planId){
   const name='YGV USD '+(amountCents/100).toFixed(2)+' monthly';let found=[];
-  for(let page=1;page<=20;page++){const list=await api('/v1/billing/plans?product_id='+encodeURIComponent(productId)+'&page_size=20&page='+page+'&total_required=true');if(!Array.isArray(list.plans))throw Error('Native plan inventory unverified.');found.push(...list.plans.filter(p=>p.name===name&&p.product_id===productId));if(list.plans.length<20)break;if(page===20)throw Error('Plan inventory needs review; no duplicate created.');}
+  for(let page=1;page<=20;page++){const list=await api('/v1/billing/plans?product_id='+encodeURIComponent(productId)+'&page_size=20&page='+page+'&total_required=true');const items=inventory(list,'plans');found.push(...items.filter(p=>p.name===name&&p.product_id===productId));if(items.length<20)break;if(page===20)throw Error('Plan inventory needs review; no duplicate created.');}
   if(found.length>1)throw Error('Duplicate monthly price plans need review.');
   const plan=found[0]||await api('/v1/billing/plans',{method:'POST',headers:{'PayPal-Request-Id':'ygv-usd-monthly-'+amountCents},body:JSON.stringify({product_id:productId,name,status:'ACTIVE',quantity_supported:false,billing_cycles:[{frequency:{interval_unit:'MONTH',interval_count:1},tenure_type:'REGULAR',sequence:1,total_cycles:0,pricing_scheme:{fixed_price:{currency_code:'USD',value:(amountCents/100).toFixed(2)}}}],payment_preferences:{auto_bill_outstanding:true,setup_fee_failure_action:'CANCEL',payment_failure_threshold:1}})});planId=plan.id;await cache.put(key,planId);
  }

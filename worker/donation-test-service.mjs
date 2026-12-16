@@ -201,5 +201,5 @@ export async function refundTestPayPal(env,donationId,requestId,send=fetch){
 // Existing authenticated sandbox app transport for native recurring APIs.
 export async function paypalSandboxNative(env,path,options={},send=fetch){
  configured(env,'paypal');if(!/^\/v[12]\//.test(path))throw Error('Invalid native sandbox API path.');const token=await paypalToken(env,send);
- return paypalJSON('paypal_native_subscription',env,paypal+path,{...options,redirect:'manual',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...options.headers},signal:AbortSignal.timeout(15000)},send,token);
+ try{return await paypalJSON('paypal_native_subscription',env,paypal+path,{...options,redirect:'manual',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...options.headers},signal:AbortSignal.timeout(15000)},send,token);}catch(error){error.paypalSandboxEndpoint=path.split('?')[0];throw error;}
 }
