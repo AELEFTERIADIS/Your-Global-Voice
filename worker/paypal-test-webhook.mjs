@@ -1,3 +1,5 @@
+import {subscriptionEvents} from './paypal-subscriptions-native.mjs';
+import {paypalSubscriptionSignedEvent} from './paypal-subscriptions-test.mjs';
 // PayPal Sandbox signature verification through PayPal's own verification API.
 import {paypalToken,reconcileTestDonation} from './donation-test-service.mjs';
 const base='https://api-m.sandbox.paypal.com',identifier=/^[A-Z0-9]{10,32}$/;
@@ -18,6 +20,7 @@ export async function paypalSandboxWebhook(request,env,send=fetch){
  const body={auth_algo:header('auth-algo'),cert_url:cert,transmission_id:header('transmission-id'),transmission_sig:header('transmission-sig'),transmission_time:header('transmission-time'),webhook_id:webhookId,webhook_event:event};
  if(!body.auth_algo||!body.transmission_id||!body.transmission_sig||!body.transmission_time||!/^WH-[A-Z0-9-]{5,120}$/i.test(event.id||''))throw new PayPalWebhookRejection();
  const token=await paypalToken(env,send),verification=await api('/v1/notifications/verify-webhook-signature',token,send,{method:'POST',body:JSON.stringify(body)});if(verification.verification_status!=='SUCCESS')throw new PayPalWebhookRejection();
+ if(subscriptionEvents.includes(event.event_type))return paypalSubscriptionSignedEvent(event,env,send);
  if(!['PAYMENT.CAPTURE.COMPLETED','PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED'].includes(event.event_type))return {ignored:true};
  if(await env.DONATION_DB.prepare("SELECT id FROM donation_events WHERE provider='paypal' AND provider_event_id=?").bind(event.id).first())return {duplicate:true};
  let resource=event.resource,captureId=resource?.id;if(event.event_type==='PAYMENT.CAPTURE.REFUNDED'){

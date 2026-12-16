@@ -113,7 +113,7 @@ export async function reconcileCentralStripeObject(env,type,objectId,created,sen
   statements.push(stmt(env,'UPDATE donations SET checkout_reference=? WHERE id=? AND (checkout_reference IS NULL OR checkout_reference=?)',session.id,row.id,session.id));
   if(found.options.frequency==='monthly'&&ref(session.subscription))statements.push(...(await subscription(env,ref(session.subscription),created,send)).statements);
   if(found.options.frequency==='once'&&session.payment_status==='paid')statements.push(...(await verifiedPayment(env,row,ref(session.payment_intent),null,send)).statements);
-  else if(found.options.frequency==='once'&&session.status==='expired')statements.push(stmt(env,"UPDATE donations SET status='cancelled' WHERE id=? AND status='pending'",row.id));
+  else if(session.status==='expired')statements.push(stmt(env,"UPDATE donations SET status='cancelled' WHERE id=? AND status='pending'",row.id));
   else if(type==='checkout.session.async_payment_failed'&&session.payment_status!=='paid')statements.push(stmt(env,"UPDATE donations SET status='failed' WHERE id=? AND status IN ('pending','failed')",row.id));
  }else if(type.startsWith('invoice.')){const result=await invoice(env,objectId,created,send);row=result.row;statements=result.statements;}
  else if(type.startsWith('customer.subscription.')){const result=await subscription(env,objectId,created,send);row=result.row;statements=result.statements;}
@@ -183,7 +183,7 @@ export async function verifyCentralStripeWallet(env,donationId,expectedWallet,se
  const row=await stmt(env,"SELECT d.*,p.charge_id,p.payment_intent_id FROM donations d JOIN donation_stripe_payments p ON p.donation_id=d.id WHERE d.id=? AND d.provider='stripe'",donationId).first();if(!row)throw Error('Settled Stripe evidence is required.');
  const charge=await api(env,'charges/'+encodeURIComponent(row.charge_id),send);if(ref(charge.payment_intent)!==row.payment_intent_id||charge.amount!==row.amount_cents||charge.currency!=='usd'||charge.paid!==true)throw Error('Wallet payment evidence mismatch.');
  const actual=charge.payment_method_details?.card?.wallet?.type||null,verified=actual===expectedWallet;
- if(verified)await stmt(env,"INSERT INTO donation_provider_settings(name,value,updated_at) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at",'stripe_wallet_'+expectedWallet,JSON.stringify({accountId:env.STRIPE_EXPECTED_ACCOUNT_ID,donationId:row.id,paymentIntentId:row.payment_intent_id}),new Date().toISOString()).run();
+ if(verified)await stmt(env,"INSERT INTO donation_provider_settings(name,value,updated_at) VALUES (?,?,?) ON CONFLICT(name) DO NOTHING",'stripe_wallet_'+expectedWallet,JSON.stringify({accountId:env.STRIPE_EXPECTED_ACCOUNT_ID,donationId:row.id,paymentIntentId:row.payment_intent_id}),new Date().toISOString()).run();
  return {testMode:true,verified,expectedWallet,actualWallet:['apple_pay','google_pay'].includes(actual)?actual:null};
 }
 export async function advanceSandboxSubscription(env,donationId,requestId,send=fetch){
@@ -267,7 +267,7 @@ export async function diagnoseSandboxGooglePay(env,donationId,send=fetch){
 }
 
 // Admin-only, read-only ACH provider diagnostics using the existing sandbox credential.
-export async function diagnoseSandboxAch(env,donationId,send=fetch){
+export async function diagnoseSandboxAch(env,donationId,send=fetch,{invoiceId}={}){
  requireTest(env);const account=await verifyStripeTestAccount(env,send);
  if(!/^[a-f0-9-]{36}$/i.test(donationId||''))throw Error('Known donation required.');
  const row=await stmt(env,"SELECT * FROM donations WHERE id=? AND provider='stripe'",donationId).first();
@@ -275,17 +275,25 @@ export async function diagnoseSandboxAch(env,donationId,send=fetch){
  const options=await optionsFor(env,row);if(options.payment_method!=='ach')throw Error('Registered ACH attempt required.');
  const session=await api(env,'checkout/sessions/'+encodeURIComponent(row.checkout_reference),send);validateSession(row,options,session);
  if(!session.payment_method_types?.includes('us_bank_account'))throw Error('Bank Checkout method differs.');
- let pi=null,pm=null,charge=null;
- if(ref(session.payment_intent)){
-  pi=await api(env,'payment_intents/'+encodeURIComponent(ref(session.payment_intent)),send);validateMetadata(row,options,pi.metadata);
-  if(pi.amount!==row.amount_cents||pi.currency!=='usd')throw Error('ACH payment amount differs.');
+ let pi=null,pm=null,charge=null,sub=null,inv=null,piId=ref(session.payment_intent);
+ if(options.frequency==='monthly'&&ref(session.subscription)){
+  sub=await api(env,'subscriptions/'+encodeURIComponent(ref(session.subscription)),send);validateMetadata(row,options,sub.metadata);
+  if(sub.id!==ref(session.subscription))throw Error('Subscription identity differs.');
+  const selected=invoiceId||ref(sub.latest_invoice);
+  if(selected){if(!/^in_[A-Za-z0-9]+$/.test(selected))throw Error('Invoice reference differs.');inv=await api(env,'invoices/'+selected,send);
+   if(ref(inv.subscription)!==sub.id||inv.currency!=='usd'||inv.total!==row.amount_cents||inv.paid_out_of_band===true)throw Error('Subscription invoice attribution or amount differs.');piId=ref(inv.payment_intent);
+  }
+ }else if(invoiceId)throw Error('Invoice lookup requires this donation subscription.');
+ if(piId){
+  pi=await api(env,'payment_intents/'+encodeURIComponent(piId),send);if(!inv)validateMetadata(row,options,pi.metadata);
+  if(pi.id!==piId||pi.amount!==row.amount_cents||pi.currency!=='usd')throw Error('ACH payment identity or amount differs.');
   if(ref(pi.payment_method)){pm=await api(env,'payment_methods/'+encodeURIComponent(ref(pi.payment_method)),send);if(pm.id!==ref(pi.payment_method))throw Error('ACH method identity differs.');}
-  if(ref(pi.latest_charge)){charge=await api(env,'charges/'+encodeURIComponent(ref(pi.latest_charge)),send);if(charge.id!==ref(pi.latest_charge)||ref(charge.payment_intent)!==pi.id||charge.amount!==row.amount_cents||charge.currency!=='usd')throw Error('ACH Charge differs.');}
+  if(ref(pi.latest_charge)){charge=await api(env,'charges/'+encodeURIComponent(ref(pi.latest_charge)),send);if(charge.id!==ref(pi.latest_charge)||ref(charge.payment_intent)!==pi.id||charge.amount!==row.amount_cents||charge.currency!=='usd'||inv&&ref(charge.invoice)!==inv.id)throw Error('ACH Charge differs.');}
  }
- return {diagnosticsVersion:'ach-provider-v1',testMode:true,accountMatched:true,accountId:account.accountId,donationId:row.id,checkoutReference:session.id,
+ return {diagnosticsVersion:'ach-provider-v1',supportsMonthly:true,testMode:true,accountMatched:true,accountId:account.accountId,donationId:row.id,checkoutReference:session.id,
  session:{status:session.status,payment_status:session.payment_status},
  pi:pi?{status:pi.status,amount_received:pi.amount_received}:null,
  charge:charge?{status:charge.status,paid:charge.paid}:null,
- summary:{sessionStatus:session.status,paymentIntentStatus:pi?.status||null,paymentMethodType:pm?.type||null,chargeMethodType:charge?.payment_method_details?.type||null,amountCents:row.amount_cents,amountReceivedCents:pi?.amount_received||0,currency:'usd',chargeStatus:charge?.status||null,chargePaid:charge?.paid===true},
+ summary:{sessionStatus:session.status,subscriptionStatus:sub?.status||null,invoiceId:inv?.id||null,invoiceStatus:inv?.status||null,invoiceBillingReason:inv?.billing_reason||null,invoiceAmountPaidCents:inv?.amount_paid??null,paymentIntentStatus:pi?.status||null,paymentMethodType:pm?.type||null,chargeMethodType:charge?.payment_method_details?.type||null,amountCents:row.amount_cents,amountReceivedCents:pi?.amount_received||0,currency:'usd',chargeStatus:charge?.status||null,chargePaid:charge?.paid===true},
  paymentCreated:false,configurationChanged:false};
 }

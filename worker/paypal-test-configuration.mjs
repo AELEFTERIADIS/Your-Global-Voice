@@ -1,7 +1,8 @@
+import {subscriptionEvents} from './paypal-subscriptions-native.mjs';
 import {paypalToken} from './donation-test-service.mjs';
 const base='https://api-m.sandbox.paypal.com';
 const target='https://ygvoice-donations-test.andyelft.workers.dev/test/paypal/webhook';
-export const paypalEvents=Object.freeze(['PAYMENT.CAPTURE.COMPLETED','PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED']);
+export const paypalEvents=Object.freeze(['PAYMENT.CAPTURE.COMPLETED','PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED',...subscriptionEvents]);
 async function api(path,token,send,options={}){const response=await send(base+path,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('PayPal Sandbox app does not permit webhook configuration.');return response.status===204?null:response.json();}
 export async function configureExistingPayPalSandboxWebhook(env,send=fetch){
  if(env.DONATION_TEST_MODE!=='true'||!env.DONATION_DB)throw Error('Existing sandbox ledger required.');

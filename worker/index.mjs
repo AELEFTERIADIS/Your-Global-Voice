@@ -1,3 +1,4 @@
+import {centralizedPayPalDurable} from './centralized-paypal-production.mjs';
 import {productionDonationRequest,productionDonationDurable} from './centralized-stripe-production.mjs';
 import { paypalRequest, paypalDurable } from './project-paypal.mjs';
 import { checkoutRequest, createProjectSession } from './project-checkout.mjs';
@@ -45,6 +46,7 @@ export class ContactLimits {
   async fetch(request) {
     // Persist rate limits and single-use tokens across restarts, serializing submissions.
     return this.state.blockConcurrencyWhile(async () => {
+      if (new URL(request.url).hostname === 'internal' && new URL(request.url).pathname.startsWith('/central-paypal/')) return centralizedPayPalDurable(request, this.env, this.state.storage);
       if (new URL(request.url).hostname === 'internal' && new URL(request.url).pathname.startsWith('/donation/')) return productionDonationDurable(request, this.env, this.state.storage);
       if (new URL(request.url).hostname === 'internal' && new URL(request.url).pathname.startsWith('/paypal/')) return paypalDurable(request, this.env, this.state.storage);
       if (new URL(request.url).pathname === '/api/projects/dignity/checkout') return createProjectSession(request, this.env, this.state.storage);

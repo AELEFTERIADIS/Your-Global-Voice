@@ -1,0 +1,22 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';import {validateSavedOneTimeAch,completeRemaining} from '../scripts/complete-remaining-sandbox.mjs';
+function achReport(){return {runId:'d27fceb5-52fe-4989-b13f-81337c4b75dc',originalRunFileUnchanged:true,productionChanged:false,ach:{donationId:'00000000-0000-4000-8000-000000000001',verified:true,status:'verified_settled',signedAsyncSuccess:true,evidence:{settled:true,settledGifts:1,uniqueGifts:1,uniquePayments:1,signedEvents:1},provider:{paymentIntentStatus:'succeeded',paymentMethodType:'us_bank_account',chargeMethodType:'us_bank_account',amountCents:1000,amountReceivedCents:1000,currency:'usd',chargePaid:true,chargeStatus:'succeeded'}}};}
+test('finalization reads existing ACH proof and rejects processing or wrong method without a payment',()=>{
+ const r=achReport();assert.equal(validateSavedOneTimeAch(r).verified,true);r.ach.provider.paymentIntentStatus='processing';assert.throws(()=>validateSavedOneTimeAch(r));r.ach.provider.paymentIntentStatus='succeeded';r.ach.provider.paymentMethodType='card';assert.throws(()=>validateSavedOneTimeAch(r));
+});
+test('PayPal continuation preserves all original evidence, waits for signed capture, refunds once and skips completed work on resume',async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'ygv-remaining-test-'));t.after(()=>rm(dir,{recursive:true,force:true}));const runId='d27fceb5-52fe-4989-b13f-81337c4b75dc';
+ const raw=JSON.stringify({runId,cases:{'card-3ds':{authenticationVerified:true},'card-decline':{declineVerified:true},'apple-pay':{walletVerified:true}}});await writeFile(join(dir,'active-run.json'),raw);await writeFile(join(dir,'ach-isolated-report.json'),JSON.stringify(achReport()));await writeFile(join(dir,'google-pay-isolated-report.json'),JSON.stringify({googlePayVerified:true,wallet:{actualWallet:'google_pay'}}));
+ const tokenPath=join(dir,'token');await writeFile(tokenPath,'fixture-operator-'.repeat(4),{mode:0o600});let created=0,captured=0,refunded=0,configured=0;const orders=new Map();
+ const evidence=o=>({testMode:true,provider:'paypal',donationId:o.id,status:'completed',paymentVerified:true,amountCents:o.request.amountCents,currency:'USD',attribution:{designationId:o.request.designationId},donationCount:1,eventCount:1,signedWebhookEvents:o.signed?1:0,completed:true});
+ const send=async(url,options)=>{
+  assert.equal(new URL(url).origin,'https://ygvoice-donations-test.andyelft.workers.dev');const path=new URL(url).pathname,data=JSON.parse(options.body);
+  if(path.endsWith('/configure-webhook')){configured++;return Response.json({testMode:true});}
+  if(path==='/test/donations'){assert.equal(data.provider,'paypal');created++;const id='00000000-0000-4000-8000-'+String(created+1).padStart(12,'0'),ref='ORDER'+String(created).padStart(10,'0');orders.set(id,{id,request:data,approved:false,captured:false,signed:false,refunded:false});return Response.json({testMode:true,donationId:id,checkoutReference:ref,approvalURL:'https://www.sandbox.paypal.com/checkoutnow?token='+ref});}
+  const o=orders.get(data.donationId);assert.ok(o,'only the two new PayPal records may be queried');
+  if(path.endsWith('/capture')){assert.equal(o.approved,true);captured++;o.captured=true;return Response.json(evidence(o));}
+  if(path.endsWith('/refund')){assert.equal(o.signed,true);refunded++;o.refunded=true;return Response.json({testMode:true});}
+  assert.ok(path.endsWith('/status'));if(o.refunded)return Response.json({testMode:true,refundVerified:true});if(o.captured){o.signed=true;return Response.json(evidence(o));}return Response.json({testMode:true,buyerApproved:o.approved,completed:false,orderStatus:o.approved?'APPROVED':'CREATED'});
+ };
+ const deps={prepareSupport:async()=>{},scopes:['paypal-once'],directory:dir,operatorTokenFile:tokenPath,send,openCheckout:session=>{orders.get(session.donationId).approved=true;},sleep:async()=>{}};
+ await completeRemaining([],deps);await completeRemaining([],deps);assert.equal(created,2);assert.equal(captured,2);assert.equal(refunded,1);assert.equal(configured,1);assert.equal(await readFile(join(dir,'active-run.json'),'utf8'),raw);const report=JSON.parse(await readFile(join(dir,'remaining-methods-report.json'),'utf8'));assert.equal(report.oneTimeAch.verified,true);assert.equal(report.monthlyAch,null);assert.equal(report.paypal['paypal-general-support'].refundVerified,true);assert.deepEqual(report.errors,[]);
+});

@@ -197,3 +197,9 @@ export async function refundTestPayPal(env,donationId,requestId,send=fetch){
  const name='paypal_refund_'+donationId,now=Date.now();await env.DONATION_DB.prepare('INSERT INTO donation_provider_settings(name,value,updated_at) VALUES (?,?,?) ON CONFLICT(name) DO NOTHING').bind(name,JSON.stringify({requestId,startedAt:now}),new Date().toISOString()).run();const attempt=JSON.parse((await env.DONATION_DB.prepare('SELECT value FROM donation_provider_settings WHERE name=?').bind(name).first()).value);if(attempt.requestId!==requestId||now-attempt.startedAt>23*60*60*1000)throw Error('Existing refund requires reconciliation; do not create another.');
  const response=await send(paypal+'/v2/payments/captures/'+encodeURIComponent(capture.id)+'/refund',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','PayPal-Request-Id':'rf-'+requestId.replaceAll('-','')},body:'{}',signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('Sandbox refund request failed.');const refund=await response.json();if(!['COMPLETED','PENDING'].includes(refund.status)||refund.amount?.currency_code!=='USD'||refund.amount.value!==(row.amount_cents/100).toFixed(2))throw Error('Refund evidence mismatch.');return {testMode:true,refundId:refund.id,status:refund.status,awaitingWebhook:true};
 }
+
+// Existing authenticated sandbox app transport for native recurring APIs.
+export async function paypalSandboxNative(env,path,options={},send=fetch){
+ configured(env,'paypal');if(!/^\/v[12]\//.test(path))throw Error('Invalid native sandbox API path.');const token=await paypalToken(env,send);
+ return paypalJSON('paypal_native_subscription',env,paypal+path,{...options,redirect:'manual',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...options.headers},signal:AbortSignal.timeout(15000)},send,token);
+}
