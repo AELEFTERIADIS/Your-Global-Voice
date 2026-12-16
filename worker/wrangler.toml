@@ -7,6 +7,12 @@ workers_dev = true
 # Production variables are managed in Cloudflare; retain them on every deploy.
 keep_vars = true
 
+[vars]
+# Nonsecret identifiers for the existing live PayPal application.
+# Activation flags and encrypted credentials remain managed in Cloudflare.
+CENTRALIZED_PAYPAL_MERCHANT_ID = "74FQPKREEM5QC"
+PAYPAL_CENTRALIZED_WEBHOOK_ID = "03455963GU637872P"
+
 [[durable_objects.bindings]]
 name = "CONTACT_LIMITS"
 class_name = "ContactLimits"
