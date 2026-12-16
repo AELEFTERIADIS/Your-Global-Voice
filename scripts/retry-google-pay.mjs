@@ -1,5 +1,5 @@
 // One isolated Google Pay retry on the existing sandbox. Original run is never rewritten.
-import {readFile,writeFile,rename,stat} from 'node:fs/promises';import {homedir} from 'node:os';import {resolve} from 'node:path';import {randomUUID} from 'node:crypto';import {execFileSync} from 'node:child_process';import {setTimeout as delay} from 'node:timers/promises';import {fileURLToPath} from 'node:url';
+import {readFile,writeFile,rename,stat} from 'node:fs/promises';import {realpathSync} from 'node:fs';import {homedir} from 'node:os';import {resolve} from 'node:path';import {randomUUID} from 'node:crypto';import {execFileSync} from 'node:child_process';import {setTimeout as delay} from 'node:timers/promises';import {fileURLToPath} from 'node:url';
 import {validateSession,verifyLedgerReport} from './run-stripe-sandbox-verification.mjs';
 export const googleRetryCase=Object.freeze({designationId:'general-support',amountCents:1000,frequency:'once',paymentMethod:'card'});
 const origin='https://ygvoice-donations-test.andyelft.workers.dev',runId='d27fceb5-52fe-4989-b13f-81337c4b75dc',uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -45,4 +45,5 @@ export async function retryGooglePay(args=process.argv.slice(2),{directory=resol
   while(!stopped&&Date.now()<deadline&&!saved.evidence.settled){await sleep(4000);if(stopped)break;await inspect();if(saved.diagnostics.sessionStatus==='expired')break;}
  }finally{process.off('SIGINT',stop);await persist();await publish();}
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))retryGooglePay().catch(error=>{console.error(error.message);process.exitCode=1;});
+let direct=false;try{direct=!!process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url));}catch{}
+if(direct){console.log('Resuming the isolated Google Pay sandbox retry.');retryGooglePay().catch(error=>{console.error(error.message);process.exitCode=1;});}
