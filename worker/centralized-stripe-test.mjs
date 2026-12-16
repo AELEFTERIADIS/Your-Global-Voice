@@ -265,3 +265,27 @@ export async function diagnoseSandboxGooglePay(env,donationId,send=fetch){
  const reason=settled?(actualWallet==='google_pay'?'google_pay_payment_observed':'settled_without_google_pay'):session.status==='expired'?'existing_session_expired':!session.payment_method_types?.includes('card')?'session_excludes_cards':!configState?'configuration_unverified':!configState.googlePayAvailable?'google_pay_unavailable_in_configuration':configState.googlePayPreference!=='on'?'google_pay_not_enabled':automaticTaxEnabled&&!shippingAddressCollected?'possible_automatic_tax_wallet_filter':'eligible_browser_profile_check_required';
  return {testMode:true,accountMatched:true,sessionStatus:session.status,paymentStatus:session.payment_status,amountReceivedCents,actualWallet,configuration:configState,automaticTaxEnabled,shippingAddressCollected,reason,browserEligibilityVerified:false,paymentCreated:false,configurationChanged:false};
 }
+
+// Admin-only, read-only ACH provider diagnostics using the existing sandbox credential.
+export async function diagnoseSandboxAch(env,donationId,send=fetch){
+ requireTest(env);const account=await verifyStripeTestAccount(env,send);
+ if(!/^[a-f0-9-]{36}$/i.test(donationId||''))throw Error('Known donation required.');
+ const row=await stmt(env,"SELECT * FROM donations WHERE id=? AND provider='stripe'",donationId).first();
+ if(!row?.checkout_reference)throw Error('Existing ACH Session required.');
+ const options=await optionsFor(env,row);if(options.payment_method!=='ach')throw Error('Registered ACH attempt required.');
+ const session=await api(env,'checkout/sessions/'+encodeURIComponent(row.checkout_reference),send);validateSession(row,options,session);
+ if(!session.payment_method_types?.includes('us_bank_account'))throw Error('Bank Checkout method differs.');
+ let pi=null,pm=null,charge=null;
+ if(ref(session.payment_intent)){
+  pi=await api(env,'payment_intents/'+encodeURIComponent(ref(session.payment_intent)),send);validateMetadata(row,options,pi.metadata);
+  if(pi.amount!==row.amount_cents||pi.currency!=='usd')throw Error('ACH payment amount differs.');
+  if(ref(pi.payment_method)){pm=await api(env,'payment_methods/'+encodeURIComponent(ref(pi.payment_method)),send);if(pm.id!==ref(pi.payment_method))throw Error('ACH method identity differs.');}
+  if(ref(pi.latest_charge)){charge=await api(env,'charges/'+encodeURIComponent(ref(pi.latest_charge)),send);if(charge.id!==ref(pi.latest_charge)||ref(charge.payment_intent)!==pi.id||charge.amount!==row.amount_cents||charge.currency!=='usd')throw Error('ACH Charge differs.');}
+ }
+ return {diagnosticsVersion:'ach-provider-v1',testMode:true,accountMatched:true,accountId:account.accountId,donationId:row.id,checkoutReference:session.id,
+ session:{status:session.status,payment_status:session.payment_status},
+ pi:pi?{status:pi.status,amount_received:pi.amount_received}:null,
+ charge:charge?{status:charge.status,paid:charge.paid}:null,
+ summary:{sessionStatus:session.status,paymentIntentStatus:pi?.status||null,paymentMethodType:pm?.type||null,chargeMethodType:charge?.payment_method_details?.type||null,amountCents:row.amount_cents,amountReceivedCents:pi?.amount_received||0,currency:'usd',chargeStatus:charge?.status||null,chargePaid:charge?.paid===true},
+ paymentCreated:false,configurationChanged:false};
+}
