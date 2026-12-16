@@ -1,25 +1,27 @@
+import {centralizedPayPalReadiness,centralizedPayPalCheckout,centralizedPayPalConfirmation,centralizedPayPalWebhook} from './centralized-paypal-production.mjs';
 // Existing production Worker/DO extension. No new resources; activation defaults OFF.
+import {readLiveBankPayment} from './stripe-bank-state.mjs';
 import {createHostedStripeSession,checkoutClientHash} from './project-checkout.mjs';
 import {resolveDesignation,donationRegistry} from './donation-registry.mjs';
 import {verifyStripeSignature,STRIPE_API_VERSION,STRIPE_TEST_EVENTS,STRIPE_WEBHOOK_API_VERSIONS} from './stripe-verification.mjs';
-export const PRODUCTION_REVISION='centralized-production-card-v4';
+export const PRODUCTION_REVISION='centralized-production-payments-v5';
 const effectiveKey=env=>env.CENTRALIZED_STRIPE_SECRET_KEY||env.STRIPE_SECRET_KEY;
 const apiOrigin='https://api.stripe.com/v1/',webhookURL='https://ygvoice-contact.andyelft.workers.dev/api/donations/stripe/webhook';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const ref=x=>typeof x==='string'?x:x?.id;
 const json=(status,value)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
 export function productionIntent(input){
- if(!input||Object.keys(input).some(k=>!['provider','designationId','projectId','amountCents','frequency','paymentMethod','requestId'].includes(k))||input.provider!=='stripe'||input.paymentMethod!=='card'||!uuid.test(input.requestId||'')||!Number.isSafeInteger(input.amountCents)||input.amountCents<100||input.amountCents>1000000||!['once','monthly'].includes(input.frequency))throw Error('Invalid card donation.');
+ if(!input||Object.keys(input).some(k=>!['provider','designationId','projectId','amountCents','frequency','paymentMethod','requestId'].includes(k))||input.provider!=='stripe'||!['card','ach'].includes(input.paymentMethod)||!uuid.test(input.requestId||'')||!Number.isSafeInteger(input.amountCents)||input.amountCents<100||input.amountCents>1000000||!['once','monthly'].includes(input.frequency))throw Error('Invalid card donation.');
  let d=input.designationId==='support-operations'?{designationId:'support-operations',kind:'general',causeId:null,projectId:null}:resolveDesignation(input.designationId);
  if(input.projectId){const p=resolveDesignation(input.projectId);if(p.projectId!==input.projectId||p.causeId!==d.designationId)throw Error('Project/cause conflict.');d=p;}
- return {...d,amountCents:input.amountCents,frequency:input.frequency,requestId:input.requestId.toLowerCase()};
+ return {...d,amountCents:input.amountCents,frequency:input.frequency,requestId:input.requestId.toLowerCase(),...(input.paymentMethod==='ach'?{paymentMethod:'ach'}:{})};
 }
-export function productionMetadata(intent){return {ygv_integration:'centralized-v1',donation_id:intent.requestId,designation_id:intent.designationId,cause_id:intent.causeId||'',project_id:intent.projectId||'',frequency:intent.frequency,amount_cents:String(intent.amountCents)};}
-function metadataIntent(m){if(m?.ygv_integration!=='centralized-v1')return null;const p=productionIntent({provider:'stripe',designationId:m.project_id?m.cause_id:m.designation_id,...(m.project_id?{projectId:m.project_id}:{}),amountCents:Number(m.amount_cents),frequency:m.frequency,paymentMethod:'card',requestId:m.donation_id});for(const[k,v]of Object.entries(productionMetadata(p)))if((m[k]||'')!==v)throw Error('Payment attribution differs.');return p;}
+export function productionMetadata(intent){return {ygv_integration:'centralized-v1',donation_id:intent.requestId,designation_id:intent.designationId,cause_id:intent.causeId||'',project_id:intent.projectId||'',frequency:intent.frequency,amount_cents:String(intent.amountCents),...(intent.paymentMethod==='ach'?{payment_method:'ach'}:{})};}
+function metadataIntent(m){if(m?.ygv_integration!=='centralized-v1')return null;const p=productionIntent({provider:'stripe',designationId:m.project_id?m.cause_id:m.designation_id,...(m.project_id?{projectId:m.project_id}:{}),amountCents:Number(m.amount_cents),frequency:m.frequency,paymentMethod:m.payment_method||'card',requestId:m.donation_id});for(const[k,v]of Object.entries(productionMetadata(p)))if((m[k]||'')!==v)throw Error('Payment attribution differs.');return p;}
 export function productionCheckoutParams(intent){
  const name=intent.designationId==='support-operations'?'Support Our Operations':donationRegistry.find(d=>d.id===intent.designationId)?.name;
  if(!name)throw Error('Designation is unavailable.');
- const p=new URLSearchParams({mode:intent.frequency==='monthly'?'subscription':'payment','payment_method_types[0]':'card','line_items[0][quantity]':'1','line_items[0][price_data][currency]':'usd','line_items[0][price_data][unit_amount]':String(intent.amountCents),'line_items[0][price_data][product_data][name]':'Your Global Voice — '+name,success_url:'https://ygvoice.org/donation-thank-you.html?request_id='+intent.requestId,cancel_url:'https://ygvoice.org/donate.html?checkout=cancelled'});
+ const p=new URLSearchParams({mode:intent.frequency==='monthly'?'subscription':'payment','payment_method_types[0]':intent.paymentMethod==='ach'?'us_bank_account':'card','line_items[0][quantity]':'1','line_items[0][price_data][currency]':'usd','line_items[0][price_data][unit_amount]':String(intent.amountCents),'line_items[0][price_data][product_data][name]':'Your Global Voice — '+name,success_url:'https://ygvoice.org/donation-thank-you.html?request_id='+intent.requestId,cancel_url:'https://ygvoice.org/donate.html?checkout=cancelled'});
  if(intent.frequency==='monthly')p.set('line_items[0][price_data][recurring][interval]','month');
  const target=intent.frequency==='monthly'?'subscription_data':'payment_intent_data';for(const[k,v]of Object.entries(productionMetadata(intent)))if(v){p.set('metadata['+k+']',v);p.set(target+'[metadata]['+k+']',v);}return p;
 }
@@ -30,7 +32,7 @@ export function stripeCredentialKind(value){
 }
 export function safeProductionError(value,env={}){
  let text=typeof value==='string'?value:'Operation failed before a diagnostic response.';
- for(const name of ['STRIPE_SECRET_KEY','CENTRALIZED_STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','RESEND_API_KEY'])if(typeof env[name]==='string'&&env[name])text=text.replaceAll(env[name],'[redacted]');
+ for(const name of ['STRIPE_SECRET_KEY','CENTRALIZED_STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','RESEND_API_KEY','PAYPAL_CLIENT_ID','PAYPAL_CLIENT_SECRET'])if(typeof env[name]==='string'&&env[name])text=text.replaceAll(env[name],'[redacted]');
  return text.replace(/\b(?:sk|rk|pk)_(?:live|test)_[^\s"'<>]+/g,'[redacted-key]').replace(/\bwhsec_[^\s"'<>]+/g,'[redacted-secret]').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[redacted-email]').slice(0,700);
 }
 const liveCredential=value=>['standard_live','restricted_live'].includes(stripeCredentialKind(value));
@@ -55,7 +57,7 @@ export async function productionPreflight(env,send=fetch){
  const check=async(name,path)=>{try{return await api(env,path,tracedSend);}catch(error){report.verificationErrors.push({check:name,reason:error.httpStatus===401?'authentication_rejected':error.httpStatus===403?'permission_denied':'provider_or_network_error',...(Number.isInteger(error.httpStatus)?{httpStatus:error.httpStatus}:{})});return null;}};
  const account=await check('account_identity','account');if(!account)return report;
  if(!/^acct_[A-Za-z0-9]+$/.test(account.id||'')){report.verificationErrors.push({check:'account_identity',reason:'unexpected_account_response'});return report;}
- report.accountId=account.id;report.accountMatched=account.id===env.CENTRALIZED_STRIPE_ACCOUNT_ID;report.cardCapabilityVerified=account.charges_enabled===true&&account.capabilities?.card_payments==='active';
+ report.accountId=account.id;report.accountMatched=account.id===env.CENTRALIZED_STRIPE_ACCOUNT_ID;report.cardCapabilityVerified=account.charges_enabled===true&&account.capabilities?.card_payments==='active';report.achCapabilityVerified=account.charges_enabled===true&&account.capabilities?.us_bank_account_ach_payments==='active';
  const balance=await check('live_mode','balance');report.liveKeyVerified=balance?.livemode===true;
  if(report.liveKeyVerified){
   // Intentionally invalid mode and no line items: Stripe cannot create a Session.
@@ -70,11 +72,13 @@ export async function productionPreflight(env,send=fetch){
  const configs=await check('payment_configuration','payment_method_configurations?limit=100');
  const defaults=configs?.data?.filter(x=>x.is_default===true&&x.active===true&&x.livemode===true)||[];
  report.cardConfigurationVerified=configs?.has_more===false&&defaults.length===1&&defaults[0].card?.available===true&&defaults[0].card?.display_preference?.value==='on';
- const walletsOptedIn=env.CENTRALIZED_STRIPE_WALLETS_ENABLED==='true',configuration=defaults[0];
+ report.achConfigurationVerified=configs?.has_more===false&&defaults.length===1&&defaults[0].us_bank_account?.available===true&&defaults[0].us_bank_account?.display_preference?.value==='on';
+ const walletsOptedIn=env.CENTRALIZED_STRIPE_WALLETS_ENABLED==='true',configuration=defaults[0];report.walletConfiguration=Object.fromEntries(['apple_pay','google_pay','link'].map(name=>[name,{available:configuration?.[name]?.available===true,preference:configuration?.[name]?.display_preference?.value||'unknown'}]));
  report.hostedWallets={optedIn:walletsOptedIn,applePay:walletsOptedIn&&configuration?.apple_pay?.available===true&&configuration.apple_pay.display_preference?.value==='on',googlePay:walletsOptedIn&&configuration?.google_pay?.available===true&&configuration.google_pay.display_preference?.value==='on'};
  report.walletRestrictionsVerified=configs?.has_more===false&&defaults.length===1&&configuration.link?.display_preference?.value==='off'&&['apple_pay','google_pay'].every(name=>configuration[name]?.display_preference?.value==='off'||(walletsOptedIn&&configuration[name]?.available===true&&configuration[name]?.display_preference?.value==='on'));
  const endpoints=await check('webhook_inventory','webhook_endpoints?limit=100');report.webhookConfigured=endpoints?.has_more===false&&endpoints.data?.some(x=>x.livemode===true&&x.status==='enabled'&&x.url===webhookURL&&STRIPE_WEBHOOK_API_VERSIONS.includes(x.api_version)&&Array.isArray(x.enabled_events)&&STRIPE_TEST_EVENTS.every(e=>x.enabled_events.includes(e)||x.enabled_events.includes('*')))===true;
 
+ report.paypal=await centralizedPayPalReadiness(env,tracedSend,{inspectDisabled:true});
  return report;
 }
 async function body(request,limit){const reader=request.body?.getReader();if(!reader)throw Error('Body required.');let n=0;const chunks=[];while(true){const x=await reader.read();if(x.done)break;n+=x.value.length;if(n>limit){await reader.cancel();throw Error('Body too large.');}chunks.push(x.value);}const bytes=new Uint8Array(n);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}return bytes;}
@@ -82,10 +86,11 @@ async function digest(value){return Array.from(new Uint8Array(await crypto.subtl
 function object(env,name){return env.CONTACT_LIMITS.get(env.CONTACT_LIMITS.idFromName('central-donation:'+name));}
 const internal=(path,value)=>new Request('https://internal/donation/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});
 async function proofTag(env){return digest((effectiveKey(env)||'')+'\n'+(env.STRIPE_WEBHOOK_SECRET||'')+'\n'+(env.CENTRALIZED_STRIPE_ACCOUNT_ID||''));}
-async function preflightWithProof(env){const report=await productionPreflight(env);const proof=await (await object(env,'webhook-proof').fetch(internal('proof-read',{}))).json();report.signedWebhookProbeVerified=proof.tag===await proofTag(env);report.actualLiveEventObserved=report.signedWebhookProbeVerified&&proof.liveEventObserved===true;const eligible=report.accountMatched&&report.liveKeyVerified&&report.checkoutPermissionProbePassed&&report.cardCapabilityVerified&&report.cardConfigurationVerified&&report.walletRestrictionsVerified&&report.webhookConfigured&&report.webhookSecretPresent&&report.signedWebhookProbeVerified;report.readyForActivationApproval=eligible;report.available=eligible&&env.CENTRALIZED_STRIPE_LIVE_ENABLED==='true';report.liveCheckoutEnabled=report.available;report.methods=report.available?{card:['once','monthly']}:{};return report;}
+async function preflightWithProof(env){const report=await productionPreflight(env);const proof=await (await object(env,'webhook-proof').fetch(internal('proof-read',{}))).json();report.signedWebhookProbeVerified=proof.tag===await proofTag(env);report.actualLiveEventObserved=report.signedWebhookProbeVerified&&proof.liveEventObserved===true;const eligible=report.accountMatched&&report.liveKeyVerified&&report.checkoutPermissionProbePassed&&report.cardCapabilityVerified&&report.cardConfigurationVerified&&report.walletRestrictionsVerified&&report.webhookConfigured&&report.webhookSecretPresent&&report.signedWebhookProbeVerified;report.readyForActivationApproval=eligible;report.available=eligible&&env.CENTRALIZED_STRIPE_LIVE_ENABLED==='true';report.liveCheckoutEnabled=report.available;report.methods=report.available?{card:['once','monthly'],...(report.paypal?.available?{paypal:report.paypal.frequency}:{}),...(env.CENTRALIZED_STRIPE_ACH_LIVE_ENABLED==='true'&&report.achCapabilityVerified&&report.achConfigurationVerified?{ach:env.CENTRALIZED_STRIPE_ACH_MONTHLY_ENABLED==='true'?['once','monthly']:['once']}:{})}:{};return report;}
 export async function productionDonationRequest(request,env){
  const path=new URL(request.url).pathname;
  if(path==='/api/donations/stripe/webhook')return productionWebhook(request,env);
+ if(path==='/api/donations/paypal/webhook')return centralizedPayPalWebhook(request,env);
  const origin=request.headers.get('Origin'),allowed=new Set((env.CONTACT_SITE_ORIGINS||'').split(',').map(x=>x.trim()).filter(x=>['https://ygvoice.org','https://www.ygvoice.org','https://aelefteriadis.github.io'].includes(x)));
  if(!origin||!allowed.has(origin))return json(403,{message:'Origin not permitted.'});
  const cors={'Access-Control-Allow-Origin':origin,Vary:'Origin'};let response,workerPhase='request_routing';
@@ -100,13 +105,13 @@ export async function productionDonationRequest(request,env){
    else if((path.endsWith('/status')||path.endsWith('/preflight'))&&request.method==='GET'){workerPhase='stripe_preflight_and_webhook_proof';const p=await preflightWithProof(env);response=json(200,path.endsWith('/preflight')?p:{mode:'live',liveCheckoutEnabled:p.available,available:p.available,methods:p.methods});}
    else if(path.endsWith('/confirmation')&&request.method==='POST'){
     const input=JSON.parse(new TextDecoder().decode(await body(request,256)));
-    if(!uuid.test(input.requestId||'')||Object.keys(input).length!==1)response=json(400,{message:'Valid donation reference required.'});
-    else response=await object(env,'request:'+input.requestId.toLowerCase()).fetch(internal('confirmation',{}));
+    if(!uuid.test(input.requestId||'')||Object.keys(input).some(k=>!['requestId','provider'].includes(k))||input.provider&&!['stripe','paypal'].includes(input.provider))response=json(400,{message:'Valid donation reference required.'});
+    else response=input.provider==='paypal'?await centralizedPayPalConfirmation(input.requestId.toLowerCase(),env):await object(env,'request:'+input.requestId.toLowerCase()).fetch(internal('confirmation',{}));
    }
    else if(path.endsWith('/checkout')&&request.method==='POST'){
     if(env.CENTRALIZED_STRIPE_LIVE_ENABLED!=='true')response=json(503,{message:'Online checkout is temporarily unavailable. Please use Other Ways to Donate.'});
     else if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))response=json(415,{message:'JSON required.'});
-    else{const intent=productionIntent(JSON.parse(new TextDecoder().decode(await body(request,2048)))),p=await preflightWithProof(env);if(!p.available)response=json(503,{message:'Card checkout is not available.'});else response=await object(env,'request:'+intent.requestId).fetch(internal('checkout',intent));}
+    else{const input=JSON.parse(new TextDecoder().decode(await body(request,2048))),paypal=input.provider==='paypal';if(paypal&&(!['once','monthly'].includes(input.frequency)||input.paymentMethod!=='card'))throw Error('Unsupported PayPal selection.');const intent=productionIntent(paypal?{...input,provider:'stripe'}:input),p=await preflightWithProof(env);if(!p.available||!p.methods[paypal?'paypal':intent.paymentMethod||'card']?.includes(intent.frequency))response=json(503,{message:'The selected payment method and frequency are not available.'});else response=paypal?await centralizedPayPalCheckout(intent,env):await object(env,'request:'+intent.requestId).fetch(internal('checkout',intent));}
    }else response=json(405,{message:'Method not allowed.'});
   }
  }catch(error){response=json(503,{...(path.endsWith('/preflight')?{integrationRevision:PRODUCTION_REVISION,mode:'live',liveCheckoutEnabled:false,available:false,configurationRequiresReview:true,workerFailure:{phase:workerPhase,name:error?.name||'Error',message:safeProductionError(error?.message,env)}}:{}),message:'Checkout could not be verified. No payment is confirmed.'});}
@@ -118,18 +123,41 @@ export async function productionDonationDurable(request,env,storage,send=fetch){
  if(path.endsWith('/proof-read'))return json(200,await storage.get('central-proof')||{tag:null,liveEventObserved:false});
  if(path.endsWith('/proof-write')){const old=await storage.get('central-proof');await storage.put('central-proof',{tag:data.tag,liveEventObserved:data.liveEventObserved===true||(old?.tag===data.tag&&old?.liveEventObserved===true)});return json(200,{received:true});}
  if(path.endsWith('/event')){const old=await storage.get('central-event');if(old)return json(200,{duplicate:true});await storage.put('central-event',data);return json(200,{received:true});}
+ if(path.endsWith('/payment-state')){
+  if(data.initialInvoiceId&&!/^in_[A-Za-z0-9]+$/.test(data.initialInvoiceId))throw Error('Invalid initial bank invoice.');
+  if(!Number.isSafeInteger(data.created)||!['pending','processing','requires_action','failed','expired','settled','refunded','disputed'].includes(data.status))throw Error('Invalid bank state.');
+  const old=await storage.get('central-bank-state');
+  if(data.initialInvoiceId&&old?.initialInvoiceId&&old.initialInvoiceId!==data.initialInvoiceId)throw Error('Initial invoice identity differs.');
+  if(old?.initialInvoiceId&&!data.initialInvoiceId)return json(200,{retained:true});
+  if(!old||data.created>=old.created&&!(old.status==='settled'&&['pending','processing'].includes(data.status)))await storage.put('central-bank-state',{...old,...data});
+  return json(200,{received:true});
+ }
  if(path.endsWith('/confirmation')){
   const saved=await storage.get('central-attempt');
   if(!saved?.sessionId||saved.accountId!==env.CENTRALIZED_STRIPE_ACCOUNT_ID)return json(404,{message:'Donation reference not found. No payment is confirmed.'});
   const intent=JSON.parse(saved.fingerprint),session=await api(env,'checkout/sessions/'+saved.sessionId,send);
   if(session.livemode!==true||session.id!==saved.sessionId||session.currency!=='usd'||session.amount_total!==intent.amountCents||session.mode!==(intent.frequency==='monthly'?'subscription':'payment')||JSON.stringify(metadataIntent(session.metadata))!==saved.fingerprint)throw Error('Donation verification differs.');
+  if(intent.paymentMethod==='ach'){
+   const recorded=await storage.get('central-bank-state');let piId=ref(session.payment_intent),invoiceId;
+   if(intent.frequency==='monthly'){
+    invoiceId=recorded?.initialInvoiceId;
+    if(!invoiceId)return json(200,{paymentVerified:false,status:recorded?.status==='failed'?'failed':session.status==='expired'?'expired':'processing'});
+    const invoice=await api(env,'invoices/'+invoiceId,send),sub=await api(env,'subscriptions/'+ref(session.subscription),send);
+    if(ref(invoice.subscription)!==sub.id||sub.id!==ref(session.subscription)||invoice.billing_reason!=='subscription_create'||invoice.currency!=='usd'||invoice.total!==intent.amountCents||invoice.paid_out_of_band===true||JSON.stringify(metadataIntent(sub.metadata))!==saved.fingerprint)throw Error('Initial bank invoice differs.');
+    if(invoice.status!=='paid'||invoice.amount_paid!==intent.amountCents)return json(200,{paymentVerified:false,status:['failed','requires_action'].includes(recorded.status)?recorded.status:'processing'});
+    piId=ref(invoice.payment_intent);
+   }
+   const bank=await readLiveBankPayment(intent,piId,path=>api(env,path,send),{invoiceId,validateMetadata:m=>{if(JSON.stringify(metadataIntent(m))!==saved.fingerprint)throw Error('Bank attribution differs.');}});
+   if(!bank.paymentVerified)return json(200,{paymentVerified:false,status:session.status==='expired'?'expired':bank.status});
+  }
   const verified=session.status==='complete'&&session.payment_status==='paid';
   if(!verified)return json(200,{paymentVerified:false,status:session.status==='expired'?'expired':'unconfirmed'});
   const label=id=>id==='support-operations'?'Support Our Operations':donationRegistry.find(d=>d.id===id)?.name;
   return json(200,{paymentVerified:true,amountCents:intent.amountCents,currency:'usd',frequency:intent.frequency,purpose:label(intent.causeId||intent.designationId),project:intent.projectId?label(intent.projectId):null});
  }
  if(!path.endsWith('/checkout')||env.CENTRALIZED_STRIPE_LIVE_ENABLED!=='true')return json(503,{message:'Checkout disabled.'});
- const intent=productionIntent({provider:'stripe',designationId:data.projectId?data.causeId:data.designationId,...(data.projectId?{projectId:data.projectId}:{}),amountCents:data.amountCents,frequency:data.frequency,paymentMethod:'card',requestId:data.requestId});
+ const intent=productionIntent({provider:'stripe',designationId:data.projectId?data.causeId:data.designationId,...(data.projectId?{projectId:data.projectId}:{}),amountCents:data.amountCents,frequency:data.frequency,paymentMethod:data.paymentMethod||'card',requestId:data.requestId});
+ if(intent.paymentMethod==='ach'&&(env.CENTRALIZED_STRIPE_ACH_LIVE_ENABLED!=='true'||intent.frequency==='monthly'&&env.CENTRALIZED_STRIPE_ACH_MONTHLY_ENABLED!=='true'))return json(503,{message:'Bank checkout is not enabled.'});
  let saved=await storage.get('central-attempt');const fingerprint=JSON.stringify(intent);
  if(saved&&(saved.fingerprint!==fingerprint||saved.accountId!==env.CENTRALIZED_STRIPE_ACCOUNT_ID))return json(409,{message:'This request ID belongs to different selections.'});
  if(!saved){saved={fingerprint,accountId:env.CENTRALIZED_STRIPE_ACCOUNT_ID,startedAt:Date.now()};await storage.put('central-attempt',saved);}
@@ -150,13 +178,26 @@ async function productionWebhook(request,env){
   if(event.livemode===false){await object(env,'webhook-proof').fetch(internal('proof-write',{tag:await proofTag(env)}));return json(200,{received:true,ignoredTestEvent:true,paymentConfirmed:false});}
   if(event.livemode!==true||!STRIPE_TEST_EVENTS.includes(event.type))return json(200,{ignored:true});
   const id=event.data?.object?.id;if(!/^(?:cs_live_|(?:in|sub|ch|dp)_)[A-Za-z0-9]+$/.test(id||''))throw Error('Event object missing.');
-  let actual,intent,status;
-  if(event.type.startsWith('checkout.session.')){actual=await api(env,'checkout/sessions/'+id);intent=metadataIntent(actual.metadata);if(!intent)return json(200,{ignored:true});if(actual.currency!=='usd'||actual.amount_total!==intent.amountCents)throw Error('Session amount differs.');status=actual.payment_status==='paid'?'settled':actual.status==='expired'?'expired':'pending';}
-  else if(event.type.startsWith('invoice.')){actual=await api(env,'invoices/'+id);if(!ref(actual.subscription))return json(200,{ignored:true});const sub=await api(env,'subscriptions/'+ref(actual.subscription));intent=metadataIntent(sub.metadata);if(!intent)return json(200,{ignored:true});if(intent.frequency!=='monthly'||actual.currency!=='usd'||actual.total!==intent.amountCents)throw Error('Invoice differs.');status=actual.status==='paid'&&actual.amount_paid===intent.amountCents&&actual.paid_out_of_band!==true?'settled':'not_settled';}
+  let actual,intent,status,initialInvoiceId,bankInitial=false;
+  if(event.type.startsWith('checkout.session.')){actual=await api(env,'checkout/sessions/'+id);intent=metadataIntent(actual.metadata);if(!intent)return json(200,{ignored:true});if(actual.currency!=='usd'||actual.amount_total!==intent.amountCents)throw Error('Session amount differs.');status=actual.payment_status==='paid'?'settled':actual.status==='expired'?'expired':'pending';
+   if(intent.paymentMethod==='ach'){
+    bankInitial=true;
+    if(intent.frequency==='once'){const bank=await readLiveBankPayment(intent,ref(actual.payment_intent),path=>api(env,path),{validateMetadata:m=>{if(JSON.stringify(metadataIntent(m))!==JSON.stringify(intent))throw Error('Bank attribution differs.');}});status=actual.status==='expired'&&!bank.paymentVerified?'expired':bank.status;}
+    else status=actual.status==='expired'?'expired':'pending';
+   }
+  }
+  else if(event.type.startsWith('invoice.')){actual=await api(env,'invoices/'+id);if(!ref(actual.subscription))return json(200,{ignored:true});const sub=await api(env,'subscriptions/'+ref(actual.subscription));intent=metadataIntent(sub.metadata);if(!intent)return json(200,{ignored:true});if(intent.frequency!=='monthly'||actual.currency!=='usd'||actual.total!==intent.amountCents)throw Error('Invoice differs.');status=actual.status==='paid'&&actual.amount_paid===intent.amountCents&&actual.paid_out_of_band!==true?'settled':'not_settled';
+   if(intent.paymentMethod==='ach'){
+    const bank=await readLiveBankPayment(intent,ref(actual.payment_intent),path=>api(env,path),{invoiceId:actual.id});
+    if(actual.status==='paid'&&(actual.amount_paid!==intent.amountCents||actual.paid_out_of_band===true||!bank.paymentVerified))throw Error('Bank invoice is not settled as expected.');status=bank.status;
+    bankInitial=actual.billing_reason==='subscription_create';if(bankInitial)initialInvoiceId=actual.id;
+   }
+  }
   else if(event.type.startsWith('customer.subscription.')){actual=await api(env,'subscriptions/'+id);intent=metadataIntent(actual.metadata);status=actual.status;}
   else{actual=await api(env,(event.type==='charge.refunded'?'charges/':'disputes/')+id);const charge=event.type==='charge.refunded'?actual:await api(env,'charges/'+ref(actual.charge));if(!ref(charge.payment_intent))return json(200,{ignored:true});const pi=await api(env,'payment_intents/'+ref(charge.payment_intent));intent=metadataIntent(pi.metadata);if(!intent)return json(200,{ignored:true});if(charge.currency!=='usd'||charge.amount!==intent.amountCents)throw Error('Charge differs.');status=event.type==='charge.refunded'?'refund_recorded':'dispute_recorded';}
   if(!intent)return json(200,{ignored:true});if(actual.livemode!==true||actual.id!==id)throw Error('Live event object differs.');
   await object(env,'event:'+event.id).fetch(internal('event',{eventId:event.id,type:event.type,donationId:intent.requestId,designationId:intent.designationId,causeId:intent.causeId,projectId:intent.projectId,amountCents:intent.amountCents,frequency:intent.frequency,status,objectId:id}));
+  if(intent.paymentMethod==='ach'&&bankInitial)await object(env,'request:'+intent.requestId).fetch(internal('payment-state',{status,created:event.created,...(initialInvoiceId?{initialInvoiceId}:{})}));
   await object(env,'webhook-proof').fetch(internal('proof-write',{tag:await proofTag(env),liveEventObserved:true}));return json(200,{received:true});
  }catch{return json(503,{message:'Webhook verification failed. No payment confirmation issued.'});}
 }

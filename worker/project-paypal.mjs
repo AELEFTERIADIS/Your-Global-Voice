@@ -122,3 +122,10 @@ export async function paypalDurable(request, env, storage, transport = fetch) {
   }
   return reply(404, { message: 'Not found.' });
 }
+
+// Shared native PayPal transport for centralized checkout; legacy project routes stay unchanged.
+export async function paypalLiveJSON(env,path,options={},transport=fetch){
+ if(!/^\/v[12]\//.test(path))throw Error('Invalid PayPal API path.');
+ const token=await accessToken(env,transport),response=await transport(api+path,{...options,redirect:'manual',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...options.headers},signal:AbortSignal.timeout(15000)});
+ if(!response.ok){const error=Error('PayPal provider request failed.');error.httpStatus=response.status;throw error;}return response.status===204?null:response.json();
+}

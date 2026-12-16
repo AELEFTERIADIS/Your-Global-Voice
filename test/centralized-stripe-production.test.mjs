@@ -7,7 +7,7 @@ test('centralized production extends hosted Checkout with exact metadata/custom 
  for(const frequency of ['once','monthly']){
   const i=productionIntent(input({frequency})),p=productionCheckoutParams(i);assert.equal(p.get('payment_method_types[0]'),'card');assert.equal(p.get('line_items[0][price_data][unit_amount]'),'12345');assert.equal(p.get('metadata[project_id]'),'voices-for-dignity');assert.equal(p.get('metadata[cause_id]'),'human-rights-dignity');assert.equal(p.get('mode'),frequency==='monthly'?'subscription':'payment');assert.equal(p.get('line_items[0][price_data][recurring][interval]'),frequency==='monthly'?'month':null);assert.equal(p.get((frequency==='monthly'?'subscription_data':'payment_intent_data')+'[metadata][donation_id]'),requestId);
  }
- for(const change of [{paymentMethod:'ach'},{provider:'paypal'},{amountCents:0},{designationId:'animal-welfare'},{requestId:'bad'},{frequency:'yearly'},{success_url:'https://evil.example'}])assert.throws(()=>productionIntent(input(change)));
+ for(const change of [{paymentMethod:'wire'},{provider:'paypal'},{amountCents:0},{designationId:'animal-welfare'},{requestId:'bad'},{frequency:'yearly'},{success_url:'https://evil.example'}])assert.throws(()=>productionIntent(input(change)));
  assert.equal(productionIntent(input({designationId:'support-operations',projectId:undefined})).designationId,'support-operations');
 });
 test('new production public route and internal checkout remain closed without explicit new activation flag',async()=>{
