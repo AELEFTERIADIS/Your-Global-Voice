@@ -20,3 +20,13 @@ test('PayPal continuation preserves all original evidence, waits for signed capt
  const deps={prepareSupport:async()=>{},scopes:['paypal-once'],directory:dir,operatorTokenFile:tokenPath,send,openCheckout:session=>{orders.get(session.donationId).approved=true;},sleep:async()=>{}};
  await completeRemaining([],deps);await completeRemaining([],deps);assert.equal(created,2);assert.equal(captured,2);assert.equal(refunded,1);assert.equal(configured,1);assert.equal(await readFile(join(dir,'active-run.json'),'utf8'),raw);const report=JSON.parse(await readFile(join(dir,'remaining-methods-report.json'),'utf8'));assert.equal(report.oneTimeAch.verified,true);assert.equal(report.monthlyAch,null);assert.equal(report.paypal['paypal-general-support'].refundVerified,true);assert.deepEqual(report.errors,[]);
 });
+
+test('PayPal errors reach a separate durable journal before another scope finishes',async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'ygv-errors-test-'));t.after(()=>rm(dir,{recursive:true,force:true}));const runId='d27fceb5-52fe-4989-b13f-81337c4b75dc',raw=JSON.stringify({runId,cases:{}});
+ await writeFile(join(dir,'active-run.json'),raw);await writeFile(join(dir,'ach-isolated-report.json'),JSON.stringify(achReport()));await writeFile(join(dir,'google-pay-isolated-report.json'),JSON.stringify({googlePayVerified:true,wallet:{actualWallet:'google_pay'}}));const tokenPath=join(dir,'token');await writeFile(tokenPath,'fixture-operator-'.repeat(4),{mode:0o600});
+ let release,monthlyEntered;const held=new Promise(resolve=>release=resolve),entered=new Promise(resolve=>monthlyEntered=resolve);
+ const send=async(url,options)=>{if(url.endsWith('/configure-webhook'))return Response.json({testMode:true});assert.ok(url.endsWith('/test/donations'));if(JSON.parse(options.body).frequency==='monthly'){monthlyEntered();await held;}return Response.json({message:'Fixture creation refused',diagnostic:{stage:'paypal_order_create',status:403}},{status:400});};
+ const run=completeRemaining([],{directory:dir,operatorTokenFile:tokenPath,prepareSupport:async()=>{},scopes:['paypal-once','paypal-monthly'],send});
+ try{await entered;let journal;for(let i=0;i<100;i++){try{journal=await readFile(join(dir,'remaining-methods-errors.jsonl'),'utf8');break;}catch(e){if(e.code!=='ENOENT')throw e;await new Promise(r=>setTimeout(r,5));}}assert.ok(journal);const failure=JSON.parse(journal.trim());assert.equal(failure.scope,'paypal-once');assert.match(failure.message,/HTTP 400 \/test\/donations/);await assert.rejects(readFile(join(dir,'remaining-methods-report.json'),'utf8'),{code:'ENOENT'});assert.equal(await readFile(join(dir,'active-run.json'),'utf8'),raw);}
+ finally{release();await run;}
+});

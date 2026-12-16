@@ -185,3 +185,13 @@ test('authenticated PayPal errors distinguish OAuth and order creation without e
  } finally {globalThis.fetch=original;f.sql.close();}
 });
 
+
+test('actual sandbox route marks both new and recovered PayPal checkout responses as test mode',async()=>{
+ const f=fixture(),previous=globalThis.fetch;globalThis.fetch=f.send;
+ try{
+  const input={provider:'paypal',designationId:'general-support',amountCents:1000,requestId:crypto.randomUUID()};
+  const request=()=>new Request('https://test.workers.dev/test/donations',{method:'POST',headers:{Authorization:'Bearer '+f.env.DONATION_TEST_ADMIN_TOKEN,'Content-Type':'application/json'},body:JSON.stringify(input)});
+  const first=await handler.fetch(request(),f.env),a=await first.json(),second=await handler.fetch(request(),f.env),b=await second.json();
+  assert.equal(first.status,200);assert.equal(second.status,200);assert.equal(a.testMode,true);assert.equal(b.testMode,true);assert.equal(a.checkoutReference,b.checkoutReference);assert.equal(f.calls.filter(c=>c.options.method==='POST'&&c.url.endsWith('/checkout/orders')).length,1);
+ }finally{globalThis.fetch=previous;f.sql.close();}
+});

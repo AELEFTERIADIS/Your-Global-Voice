@@ -53,7 +53,7 @@ async function resumeCheckout(env, donation, send) {
   validatePayPal(donation,result);
   if(['CREATED','PAYER_ACTION_REQUIRED'].includes(result.status))url=result.links?.find(link=>['payer-action','approve'].includes(link.rel))?.href;
  }
- return {donationId:donation.id,checkoutReference:donation.checkout_reference,...(url?{approvalURL:validateApprovalURL(donation.provider,url)}:{})};
+ return {testMode:true,donationId:donation.id,checkoutReference:donation.checkout_reference,...(url?{approvalURL:validateApprovalURL(donation.provider,url)}:{})};
 }
 async function completionEvidence(env, original) {
  const db=env.DONATION_DB;
@@ -85,7 +85,7 @@ export async function createTestCheckout(env, input, returnURL, send = fetch) {
  // If persistence fails, retry this request ID: provider idempotency recovers the same object.
  validateApprovalURL(input.provider,approvalURL);
  await attachCheckoutReference(env.DONATION_DB,donation.id,reference);
- return {donationId:donation.id,checkoutReference:reference,approvalURL};
+ return {testMode:true,donationId:donation.id,checkoutReference:reference,approvalURL};
 }
 export async function reconcileTestDonation(env, donationId, send = fetch, verifiedWebhook) {
  if(typeof donationId!=='string' || !/^[a-f0-9-]{36}$/i.test(donationId))throw new Error('Invalid donation ID.');
