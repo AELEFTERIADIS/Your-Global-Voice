@@ -26,8 +26,9 @@ test('desktop footer uses verified contact metadata and never invents social pro
  const footer=renderDesktopHomeFooter(contact);
  assert.match(footer,/mailto:info@ygvoice.org/);assert.match(footer,/https:\/\/wa.me\/16316379508/);
  for(const address of contact.mailingAddress.slice(1))assert(footer.includes(address));
- assert.doesNotMatch(footer,/P.O. Box|Suffolk County|facebook.com|instagram.com|tiktok.com|x.com/);
- for(const label of ['Facebook','Instagram','X','TikTok'])assert(footer.includes(`aria-label="${label}: profile link not configured"`));
+ assert.doesNotMatch(footer,/P.O. Box|Suffolk County|instagram.com|tiktok.com|x.com/);
+ assert.ok(footer.includes('href="https://www.facebook.com/people/Your-Global-Voice-Inc/61565778235381/" target="_blank" rel="noopener noreferrer" aria-label="Facebook (opens in a new tab)" title="Facebook"'));
+ for(const label of ['Instagram','X','TikTok'])assert(footer.includes(`aria-label="${label}: profile link not configured"`));
 });
 
 test('approved header structure outside desktop navigation and sidebar assets remain unchanged',async()=>{

@@ -9,7 +9,8 @@ test('mobile home keeps approved extracted artwork, functional cause/action link
  assert.match(html,/id="mobile-scene-clean-controls"/);
  assert.equal((html.match(/class="mobile-home-cause /g)||[]).length,4);
  assert.match(html,/id="mobile-home-language"/);
- for(const name of ['Facebook','Instagram','X','TikTok'])assert.ok(html.includes(`${name} — official profile link not configured`));
+ assert.ok(html.includes('class="mobile-social-facebook" href="https://www.facebook.com/people/Your-Global-Voice-Inc/61565778235381/" target="_blank" rel="noopener noreferrer" aria-label="Facebook (opens in a new tab)" title="Facebook"'));
+ for(const name of ['Instagram','X','TikTok'])assert.ok(html.includes(`${name} — official profile link not configured`));
  assert.doesNotMatch(html,/<iframe|<form/);
 });
 test('mobile home visual overrides are restricted to phones',async()=>{
