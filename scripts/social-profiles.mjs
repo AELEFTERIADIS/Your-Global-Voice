@@ -9,3 +9,8 @@ export function renderFacebookLink(icon, className = '') {
 export function renderInstagramLink(icon, className = '') {
   return `<a${className ? ` class="${className}"` : ''} href="${instagramProfileUrl}" target="_blank" rel="noopener noreferrer" aria-label="Instagram (opens in a new tab)" title="Instagram">${icon}</a>`;
 }
+
+export const tiktokProfileUrl = 'https://www.tiktok.com/@yourglobalvoice';
+export function renderTikTokLink(icon, className = '') {
+  return `<a${className ? ` class="${className}"` : ''} href="${tiktokProfileUrl}" target="_blank" rel="noopener noreferrer" aria-label="TikTok (opens in a new tab)" title="TikTok">${icon}</a>`;
+}

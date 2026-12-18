@@ -10,7 +10,7 @@ test('return navigation appears only beneath social icons on individual cause pa
   assert.equal((html.match(/class="cause-footer-return"/g)||[]).length,individual?1:0,file);
   if(individual){
    const social=html.match(/<section class="desktop-home-social">[\s\S]*?<\/section>/)[0];
-   assert.match(social,/<\/svg><\/span><\/div><a class="cause-footer-return" href="causes.html"><span aria-hidden="true">←<\/span> Back to Our Causes<\/a><\/section>/);
+   assert.match(social,/<\/svg><\/a><\/div><a class="cause-footer-return" href="causes.html"><span aria-hidden="true">←<\/span> Back to Our Causes<\/a><\/section>/);
    assert.doesNotMatch(html,/class="rights-return"|class="relief-return"/);
   }
  }

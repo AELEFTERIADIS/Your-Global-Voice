@@ -5,7 +5,7 @@ import {pagesFiles} from '../scripts/prepare-pages.mjs';
 
 const facebookUrl = 'https://www.facebook.com/people/Your-Global-Voice-Inc/61565778235381/';
 
-test('every generated desktop and mobile Facebook and Instagram icon links directly to its approved profile', async () => {
+test('every generated desktop and mobile Facebook, Instagram and TikTok icon links directly to its approved profile', async () => {
   for (const file of pagesFiles) {
     const html = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
     const expectedCount = ['index.html', 'donate.html'].includes(file) ? 2 : 1;
@@ -29,11 +29,22 @@ test('every generated desktop and mobile Facebook and Instagram icon links direc
     }
     assert.equal(html.split(instagramUrl).length - 1, expectedCount, file);
     assert.doesNotMatch(html, /aria-label="Instagram[^"<>]*(?:not configured|unavailable)|instagram\.com\/yourglobalvoice\/?\?/i, file);
+    const tiktokUrl = 'https://www.tiktok.com/@yourglobalvoice';
+    const tiktokLinks = [...html.matchAll(/<a\b[^>]*aria-label="TikTok \(opens in a new tab\)"[^>]*>[\s\S]*?<\/a>/g)].map(m => m[0]);
+    assert.equal(tiktokLinks.length, expectedCount, file);
+    for (const anchor of tiktokLinks) {
+      assert.ok(anchor.includes('href="' + tiktokUrl + '"'), file);
+      assert.match(anchor, /target="_blank"/);
+      assert.match(anchor, /rel="noopener noreferrer"/);
+      assert.match(anchor, /<svg\b[^>]*aria-hidden="true"/);
+    }
+    assert.equal(html.split(tiktokUrl).length - 1, expectedCount, file);
+    assert.doesNotMatch(html, /aria-label="TikTok[^"<>]*(?:not configured|unavailable)|tiktok\.com\/@yourglobalvoice\/?\?/i, file);
     assert.doesNotMatch(html, /aria-label="Facebook[^"]*not configured|facebook\.com\/share\//i);
-    for (const name of ['X', 'TikTok']) {
+    for (const name of ['X']) {
       assert.ok(html.includes('aria-label="' + name + ': profile link not configured"'), file);
       if (expectedCount === 2) assert.ok(html.includes('aria-label="' + name + ' — official profile link not configured"'), file);
     }
-    assert.doesNotMatch(html, /href="https?:\/\/(?:www\.)?(?:tiktok\.com|x\.com)\//i);
+    assert.doesNotMatch(html, /href="https?:\/\/(?:www\.)?(?:x\.com)\//i);
   }
 });
