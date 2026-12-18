@@ -34,10 +34,16 @@ const files=['index','about','mission','purposes','causes','projects','get-invol
         assert.ok(response.ok(),tag);
         const links=page.locator('a[aria-label^="Facebook"]');
         const expected=['index','donate'].includes(file)?2:1;
-        assert.equal(await links.count(),expected,tag);anchorCount+=expected;
-        for(let i=0;i<expected;i++){
+        const raw=await response.text();
+        const count=raw.split(url).length-1;
+        assert.equal(count,expected,tag+' published markup');anchorCount+=count;
+        const runtimeCount=await links.count();
+        assert.ok(runtimeCount>=1&&runtimeCount<=expected,tag+' runtime responsive templates');
+        let visibleCount=0;
+        for(let i=0;i<runtimeCount;i++){
           const link=links.nth(i);assert.equal(await link.getAttribute('href'),url,tag);assert.equal(await link.getAttribute('target'),'_blank',tag);
           if(!await link.isVisible())continue;
+          visibleCount++;
           await link.evaluate(el=>el.scrollIntoView({block:'center',inline:'center'}));
           const points=await link.evaluate(el=>{
             const box=(el.classList.contains('mobile-social-facebook')?el:el.querySelector('svg')).getBoundingClientRect();
@@ -48,6 +54,7 @@ const files=['index','about','mission','purposes','causes','projects','get-invol
           await popup.waitForURL(url);assert.equal(popup.url(),url);assert.equal(page.url(),oldUrl);await popup.close();clicks++;
           console.log('PASS live',tag,'full icon opened exact Facebook URL in new tab');
         }
+        assert.equal(visibleCount,viewport.width>=1280||['index','donate','contact','human-rights','humanitarian'].includes(file)?1:0,tag+' expected visible icon');
       }
       await context.close();
     }
