@@ -136,6 +136,6 @@
  .projects-page-shell [data-projects-approved-footer] .desktop-home-social h2{text-align:left;margin-left:6.6cqw;}
  .projects-page-shell [data-projects-approved-footer] .desktop-home-social h2::after{margin-left:0;margin-right:0;}
  .projects-page-shell [data-projects-approved-footer] .desktop-home-social-icons{padding-left:2cqw;}
- .projects-page-shell [data-projects-approved-footer] .desktop-home-social-icons>span{width:4cqw;height:4cqw;}
+ .projects-page-shell [data-projects-approved-footer] .desktop-home-social-icons>:is(span,a){width:4cqw;height:4cqw;}
 
 }
