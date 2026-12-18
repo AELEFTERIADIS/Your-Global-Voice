@@ -1,4 +1,4 @@
-name: Isolated Facebook link visual verification
+name: Isolated live Facebook link verification
 on:
   push:
     branches: [review/facebook-visual-check]
@@ -7,27 +7,18 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - name: Prepare exact before and after artifacts
-        run: |
-          git worktree add --detach "$RUNNER_TEMP/ygv-before" 7a44abc6c8b7d05fa1ccf34ac7b6a552cd927ec1
-          export CONTACT_API_ORIGIN=https://ygvoice-contact.andyelft.workers.dev
-          node "$RUNNER_TEMP/ygv-before/scripts/prepare-pages.mjs" "$RUNNER_TEMP/before-public"
-          node scripts/prepare-pages.mjs "$RUNNER_TEMP/after-public"
-      - name: Run browser layout and click checks without payment requests
+      - name: Check actual public website at desktop and phone widths
         run: |
           npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/ygv-test" playwright@1.58.2
           export NODE_PATH="$RUNNER_TEMP/ygv-test/node_modules"
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then "$RUNNER_TEMP/ygv-test/node_modules/.bin/playwright" install chromium; fi
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/after-public" > "$RUNNER_TEMP/after.log" 2>&1 &
-          python3 -m http.server 8766 --bind 127.0.0.1 --directory "$RUNNER_TEMP/before-public" > "$RUNNER_TEMP/before.log" 2>&1 &
           node scripts/facebook-visual-check.cjs
