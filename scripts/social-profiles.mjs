@@ -1,6 +1,11 @@
 // Verified public profile; keep the canonical URL free of share/tracking parameters.
 export const facebookPageUrl = 'https://www.facebook.com/people/Your-Global-Voice-Inc/61565778235381/';
+export const instagramProfileUrl = 'https://www.instagram.com/yourglobalvoice/';
 
 export function renderFacebookLink(icon, className = '') {
   return `<a${className ? ` class="${className}"` : ''} href="${facebookPageUrl}" target="_blank" rel="noopener noreferrer" aria-label="Facebook (opens in a new tab)" title="Facebook">${icon}</a>`;
+}
+
+export function renderInstagramLink(icon, className = '') {
+  return `<a${className ? ` class="${className}"` : ''} href="${instagramProfileUrl}" target="_blank" rel="noopener noreferrer" aria-label="Instagram (opens in a new tab)" title="Instagram">${icon}</a>`;
 }
