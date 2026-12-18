@@ -14,3 +14,8 @@ export const tiktokProfileUrl = 'https://www.tiktok.com/@yourglobalvoice';
 export function renderTikTokLink(icon, className = '') {
   return `<a${className ? ` class="${className}"` : ''} href="${tiktokProfileUrl}" target="_blank" rel="noopener noreferrer" aria-label="TikTok (opens in a new tab)" title="TikTok">${icon}</a>`;
 }
+
+export const xProfileUrl = 'https://x.com/YGV_org';
+export function renderXLink(icon, className = '') {
+  return `<a${className ? ` class="${className}"` : ''} href="${xProfileUrl}" target="_blank" rel="noopener noreferrer" aria-label="X (opens in a new tab)" title="X">${icon}</a>`;
+}

@@ -5,7 +5,7 @@ import {pagesFiles} from '../scripts/prepare-pages.mjs';
 
 const facebookUrl = 'https://www.facebook.com/people/Your-Global-Voice-Inc/61565778235381/';
 
-test('every generated desktop and mobile Facebook, Instagram and TikTok icon links directly to its approved profile', async () => {
+test('every generated desktop and mobile Facebook, Instagram, TikTok and X icon links directly to its approved profile', async () => {
   for (const file of pagesFiles) {
     const html = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
     const expectedCount = ['index.html', 'donate.html'].includes(file) ? 2 : 1;
@@ -40,11 +40,18 @@ test('every generated desktop and mobile Facebook, Instagram and TikTok icon lin
     }
     assert.equal(html.split(tiktokUrl).length - 1, expectedCount, file);
     assert.doesNotMatch(html, /aria-label="TikTok[^"<>]*(?:not configured|unavailable)|tiktok\.com\/@yourglobalvoice\/?\?/i, file);
-    assert.doesNotMatch(html, /aria-label="Facebook[^"]*not configured|facebook\.com\/share\//i);
-    for (const name of ['X']) {
-      assert.ok(html.includes('aria-label="' + name + ': profile link not configured"'), file);
-      if (expectedCount === 2) assert.ok(html.includes('aria-label="' + name + ' — official profile link not configured"'), file);
+    const xUrl = 'https://x.com/YGV_org';
+    const xLinks = [...html.matchAll(/<a\b[^>]*aria-label="X \(opens in a new tab\)"[^>]*>[\s\S]*?<\/a>/g)].map(m => m[0]);
+    assert.equal(xLinks.length, expectedCount, file);
+    for (const anchor of xLinks) {
+      assert.ok(anchor.includes('href="' + xUrl + '"'), file);
+      assert.match(anchor, /target="_blank"/);
+      assert.match(anchor, /rel="noopener noreferrer"/);
+      assert.match(anchor, /<svg\b[^>]*aria-hidden="true"/);
     }
-    assert.doesNotMatch(html, /href="https?:\/\/(?:www\.)?(?:x\.com)\//i);
+    assert.equal(html.split(xUrl).length - 1, expectedCount, file);
+    assert.doesNotMatch(html, /aria-label="X[^"<>]*(?:not configured|unavailable)|x\.com\/@yourglobalvoice\/?\?/i, file);
+    assert.doesNotMatch(html, /aria-label="Facebook[^"]*not configured|facebook\.com\/share\//i);
+
   }
 });
