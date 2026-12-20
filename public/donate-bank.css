@@ -29,3 +29,25 @@
 :is(.donate-inkind-dialog,.donate-corporate-dialog) .bank-modal-email{width:fit-content;max-width:100%}
 :is(.donate-inkind-dialog,.donate-corporate-dialog) .bank-modal-email>span{min-width:0;white-space:normal;overflow-wrap:anywhere;text-decoration:none}
 :is(.donate-inkind-dialog,.donate-corporate-dialog) .bank-modal-bottom-wave{margin-top:18px}
+
+/* Bank Transfer Details only: other dialogs sharing bank styles stay untouched. */
+.bank-transfer-mobile-icon,.bank-transfer-mobile-copy{display:none}
+@media screen and (max-width:47.999rem){
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"]{width:calc(100% - 28px);max-width:420px;max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid #102b49;border-radius:14px;background:#fdfdfc;box-shadow:0 12px 32px #0003;color:#102b49;font-family:Georgia,'Times New Roman',serif}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-sheet{padding:16px;text-align:left;background:#fdfdfc}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-ornament,.donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-intro,.donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-banner,.donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-bottom-wave,.donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-transfer-desktop-copy{display:none}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-transfer-mobile-copy{display:inline}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-transfer-mobile-icon{display:block;position:absolute;left:16px;top:16px;width:24px;height:24px;color:#102b49}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] h2{font:700 clamp(18px,4.8vw,22px)/1.25 Georgia,serif;margin:0 27px 14px 34px;color:#102b49;text-align:left}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-x{right:10px;top:12px;width:30px;height:30px;padding:5px;border:0;border-radius:0;background:transparent;color:#102b49;box-shadow:none}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-x svg{stroke-width:2}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-divider{display:block;width:100%;height:0;margin:12px 0;border:0;border-top:1px solid #d7b56d;overflow:hidden}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-divider>*{display:none}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-request{padding:0;margin:0;border:0;border-radius:0;background:transparent}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-request h3{font:700 14px/1.3 Georgia,serif;margin:0 0 7px;color:#102b49;text-align:left}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-request p{font:400 13px/1.45 Georgia,serif;margin:0 0 12px;color:#303030;text-align:left}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-email{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:fit-content;max-width:100%;margin:0;color:#102b49;text-decoration:none}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-email>svg{width:18px;height:18px;color:#102b49;flex:none}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-email>span{border:0;padding:0;font:400 13px/1.4 Georgia,serif;color:#102b49;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+ .donate-bank-dialog[aria-labelledby="bank-transfer-title"] .bank-modal-note{font:400 12px/1.45 Georgia,serif;margin:0;color:#303030;text-align:left}
+}
