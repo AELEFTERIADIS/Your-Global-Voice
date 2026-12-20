@@ -22,7 +22,7 @@
  };
  const align=()=>{
   pending=false;
-  if(!media.matches||!document.body.classList.contains('mobile-home-page')){header.classList.remove('has-balanced-mobile-dividers');return;}
+  if(!media.matches||(!document.body.classList.contains('mobile-home-page')&&!header.classList.contains('has-centered-mobile-brand'))){header.classList.remove('has-balanced-mobile-dividers');return;}
   if(!logo.complete||!logo.naturalWidth||!name.getClientRects().length)return;
   const border=getComputedStyle(wordmark);if(parseFloat(border.borderLeftWidth)===0||parseFloat(border.borderRightWidth)===0)return;
   const range=document.createRange();range.selectNodeContents(name);const textRect=range.getBoundingClientRect(),style=getComputedStyle(name),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
