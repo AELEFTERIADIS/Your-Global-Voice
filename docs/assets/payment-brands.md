@@ -23,3 +23,11 @@ country/currency restrictions, or brand-blocking rules has been performed.
 Final account-specific acceptance should be checked in the Stripe account or
 confirmed by Stripe support. No payments or card-number tests were performed.
 Apple Pay and Google Pay are not displayed without confirmation.
+
+## Mobile informational wallet logos
+
+Apple Pay and Google Pay SVG paths are from Simple Icons (CC0), retrieved from
+https://github.com/simple-icons/simple-icons/tree/develop/icons for this mobile-only review.
+The original vector paths are unchanged; view boxes are fitted to their artwork.
+These mobile-only logos describe eligible hosted-checkout wallets, not separate
+payment controls. Their live activation was previously confirmed by the organization.

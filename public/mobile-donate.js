@@ -23,6 +23,7 @@
   root.querySelector('#md-summary-purpose').textContent=purpose.selectedOptions[0].textContent;
   const summaryProject=root.querySelector('#md-summary-project');summaryProject.hidden=!project.value||project.value===purpose.value;summaryProject.textContent=summaryProject.hidden?'':project.selectedOptions[0].textContent;
   root.querySelector('#md-summary-amount').textContent=valid?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(amount):'Enter a valid amount';
+  root.querySelector('#md-summary-total').textContent=root.querySelector('#md-summary-amount').textContent;
   root.querySelector('#md-summary-frequency').textContent=frequency==='monthly'?'Monthly':'One-Time';root.querySelector('#md-summary-method').textContent=methodNames[method];
   root.querySelectorAll('.md-choice,.md-method').forEach(el=>el.classList.toggle('is-selected',el.querySelector('input').checked));
  }

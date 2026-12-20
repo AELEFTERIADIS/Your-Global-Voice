@@ -16,7 +16,7 @@ test('mobile donation template preserves registered causes, functional controls,
  assert.match(html,/501\(c\)\(3\)/);
  assert.match(html,/<div class="md-project-group" hidden>/);
  assert.match(html,/<fieldset class="md-frequency"><legend class="md-sr">Donation Frequency<\/legend>/);
- assert.equal((html.match(/class="md-summary-row"/g)||[]).length,2);
+ assert.equal((html.match(/class="md-summary-row(?: md-summary-total)?"/g)||[]).length,5);
  const tax=html.match(/<p class="md-tax">([\s\S]*?)<\/p>/)[1];
  assert.equal(tax.replace(/<[^>]+>/g,''),'Your Global Voice, Inc. is a 501(c)(3) tax-exempt nonprofit organization, and donations are tax-deductible to the extent permitted by law.');
  assert.equal((tax.match(/class="md-tax-line"/g)||[]).length,2);
