@@ -89,3 +89,18 @@ body:has(>.mailing-print-document){margin:0!important;background:#fff!important}
  .donate-mailing-dialog:not(.mailing-print-document) .mailing-print{gap:7px}
  .donate-mailing-dialog:not(.mailing-print-document) .mailing-print svg{width:16px;height:16px}
 }
+
+@media screen and (max-width:47.999rem){
+ /* Keep native buttons, labels, tab focus and Escape support, without an X box. */
+ :is(.donate-mailing-dialog,.donate-bank-dialog) :is(.mailing-x,.bank-modal-x){border:0;background:transparent;box-shadow:none;outline:none;color:#102b49}
+ :is(.donate-mailing-dialog,.donate-bank-dialog) :is(.mailing-x,.bank-modal-x) svg{color:#102b49;stroke-width:2}
+ :is(.donate-mailing-dialog,.donate-bank-dialog) :is(.mailing-x,.bank-modal-x):focus-visible{outline:none;box-shadow:none}
+ :is(.donate-mailing-dialog,.donate-bank-dialog) :is(.mailing-x,.bank-modal-x):focus-visible svg{stroke-width:3;filter:drop-shadow(0 0 2px #d7b56d)}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-support{display:grid;grid-template-columns:1fr 18px max-content 1fr;grid-template-rows:auto auto;align-items:center;justify-content:center;column-gap:8px;row-gap:0}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-support p{display:contents;text-align:center}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-assistance-label{grid-column:1/-1;grid-row:1;text-align:center}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-support p>br{display:none}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-support>svg{grid-column:2;grid-row:2;align-self:center}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-support a{grid-column:3;grid-row:2;align-self:center;text-align:center}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-actions{justify-content:center}
+}
