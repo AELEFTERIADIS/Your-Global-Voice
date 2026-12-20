@@ -53,6 +53,7 @@
  .md-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.mobile-donate [hidden]{display:none!important}.mobile-donate button:focus-visible,.mobile-donate select:focus-visible,.mobile-donate summary:focus-visible{outline:2px solid #102b49;outline-offset:2px}
  .md-purpose-trigger{background:#fffdf8;width:100%;padding:0 6.5vw 0 2.2vw;gap:3.1vw;font:400 3.8vw/1.2 Georgia,serif;color:#071747;text-align:left;cursor:pointer}
  .md-purpose-trigger[aria-expanded=true]::after{transform:translateY(-30%) rotate(225deg)}
+ .md-purpose-trigger[aria-expanded=true] .md-purpose-icon{display:none}
  .md-purpose-icon{display:flex;flex:none;width:5.2vw;height:5.2vw}.md-purpose-icon svg{width:100%;height:100%}.md-purpose-text{min-width:0;overflow-wrap:normal;word-break:normal;hyphens:none}
  .md-purpose-options{margin-top:1vw;border:1px solid #d7b56d;border-radius:1.4vw;overflow:hidden;background:#fffdf8}
  .md-purpose-options button{display:flex;align-items:center;gap:2vw;width:100%;position:relative;border:0;border-radius:0;margin:0;padding:1.5vw 2.2vw;min-height:8vw;font:400 3.35vw/1.3 Georgia,serif;text-align:left;color:#102b49;background:#fffdf8;cursor:pointer;white-space:normal;word-break:normal;hyphens:none}
