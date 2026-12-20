@@ -1,3 +1,4 @@
+import {pagesFiles as publishedPages} from './prepare-pages.mjs';
 import {renderMobileDonate} from './mobile-donate.mjs';
 import {renderMobileHome} from './mobile-home.mjs';
 import {renderDonateReference} from './donate-reference.mjs';
@@ -148,4 +149,11 @@ await writeEnvironmentalProtectionPage();
 const contactOutput = new URL('../public/contact.html',import.meta.url);
 const contactPageHtml = await readFile(contactOutput,'utf8');
 await writeFile(contactOutput,contactPageHtml.replace(/(<main id="main" tabindex="-1">)[\s\S]*?(<\/main>)/,(_,start,end)=>start+renderContactHero(renderContact(contact),contact)+end));
+// Shared phone-only wave rules load last; desktop/tablet rendering is excluded.
+const mobileWaveVersion=createHash('sha256').update(await readFile(new URL('../public/mobile-waves.css',import.meta.url))).digest('hex').slice(0,16);
+for(const file of [...publishedPages,'donation-thank-you.html']){
+ const target=new URL('../public/'+file,import.meta.url);
+ const html=(await readFile(target,'utf8')).replace(/<link[^>]*href="mobile-waves\.css[^"]*"[^>]*>\s*/g,'');
+ await writeFile(target,html.replace('</head>',`<link rel="stylesheet" href="mobile-waves.css?v=${mobileWaveVersion}" media="(max-width:47.999rem)">\n</head>`));
+}
 console.log(`Built all ${outputPages.length} pages from shared layout and official purposes.`);

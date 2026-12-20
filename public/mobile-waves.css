@@ -1,0 +1,29 @@
+/* Mobile horizontal dividers only: retain their full width, paths and colors. */
+@media (max-width:47.999rem) {
+ .mobile-home .mobile-home-wave,.mobile-donate .mobile-home-wave{height:3.575vw;margin-block:0;padding-block:0}
+ .mobile-home .mobile-home-wave-bottom{height:2.726295vw;margin-block:0;padding-block:0}
+ .mobile-home-causes{padding-top:1.4vw}
+ .mobile-donate>.mobile-home-wave:first-child{transform:none;margin-block:0}
+ .animal-waves{height:3.41cqw;margin-block:0;padding-block:0}
+ .animal-middle-wave{height:1.375cqw;margin-block:0;padding-block:0}
+ .animal-card-wave{height:1.65cqw}
+ .animal-footer-wave{height:1.925cqw}
+ .environment-project-wave{height:1.76cqw;margin-block:0;padding-block:0}
+ .environment-closing-wave{height:1.43cqw;margin-block:0;padding-block:0}
+ .relief-commitment-wave{height:1.485cqw;margin-block:0;padding-block:0}
+ .relief-footer-wave{height:2.2cqw;margin-block:0;padding-block:0}
+ .relief-expanded-wave{height:1.54cqw;margin-block:0;padding-block:0}
+ .relief-card-wave{height:1.43cqw}
+ /* This SVG also contains the vertical photo divider. Scale only its two bottom curves. */
+ .relief-hero-wave>path:nth-last-child(-n+2){transform-box:view-box;transform-origin:50% 100%;transform:scaleY(.55)}
+ .rights-hero-wave{height:2.97cqw}
+ .rights-bottom-wave{height:2.75cqw;margin-block:0;padding-block:0}
+ .contact-design-closing{padding-block:4px}
+ .contact-design-closing .contact-design-wave{height:26.4px;margin-block:0;padding-block:0}
+ /* These cropped footer strips use the original SVG aspect ratio; a vertical
+    transform preserves the complete image width rather than letterboxing it. */
+ .desktop-home-footer .desktop-home-footer-wave{transform:scaleY(.55);transform-origin:top center;margin-top:0;margin-bottom:-3.22034cqw;padding-block:0}
+ /* Confirmation page's already-thin four-color divider: remove its large gaps. */
+ .wave{margin-block:4px}
+ .wave>span{height:1.65px}
+}
