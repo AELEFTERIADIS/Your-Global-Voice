@@ -1,0 +1,17 @@
+/* Phone-only visual preview. No translation or language storage. */
+.header-language{display:none}
+@media(max-width:47.999rem){
+.header-brand-copy{position:relative;min-width:0}
+.site-header .header-language{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:17px;min-height:17px;width:max-content;max-width:100%;margin:0;padding:0 6px;border:1px solid #102b49;border-radius:6px;background:#fff8ed;color:#102b49;font:400 11px/1.2 Georgia,'Times New Roman',serif;letter-spacing:0;text-transform:none;white-space:nowrap;box-shadow:none;cursor:default}
+.header-language::before{content:"";position:absolute;inset:0 0 -11px;cursor:default}
+.header-language>svg{width:13px;height:13px;flex:none}
+.site-header .header-language>span{font:inherit;letter-spacing:0;margin:0;text-transform:none}
+.header-language .header-language-arrow{width:10px;height:10px}
+.site-header .header-language:focus-visible{outline:2px solid #102b49;outline-offset:2px}
+ .header-brand-copy{flex:1}
+ body.mobile-home-page .header-brand-copy>.wordmark{width:100%}
+ body.mobile-home-page .header-language{top:calc(100% - 2.5vw);height:14.4px;min-height:14.4px;font-size:2.05vw;gap:1vw;padding:0 1.2vw;border-radius:5px}
+ body.mobile-home-page .header-language::before{bottom:-9.6px}
+ body.mobile-home-page .header-language>svg{width:2.7vw;height:2.7vw}
+ body.mobile-home-page .header-language .header-language-arrow{width:2vw;height:2vw}
+}

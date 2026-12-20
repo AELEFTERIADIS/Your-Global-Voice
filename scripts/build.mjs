@@ -162,4 +162,13 @@ for(const file of [...publishedPages,'donation-thank-you.html']){
  const html=(await readFile(target,'utf8')).replace(/<link[^>]*href="mobile-waves\.css[^"]*"[^>]*>\s*/g,'');
  await writeFile(target,html.replace('</head>',`<link rel="stylesheet" href="mobile-waves.css?v=${mobileWaveVersion}" media="(max-width:47.999rem)">\n</head>`));
 }
+// Visual-only phone header language control; desktop markup stays unchanged.
+for(const file of publishedPages){
+ const target=new URL('../public/'+file,import.meta.url);let html=await readFile(target,'utf8');
+ for(const [asset,tag] of [['header-language.css','style'],['header-language.js','script']]){
+  const version=createHash('sha256').update(await readFile(new URL('../public/'+asset,import.meta.url))).digest('hex').slice(0,16);
+  html=html.replace('</head>',(tag==='style'?`<link rel="stylesheet" href="${asset}?v=${version}" media="(max-width:47.999rem)">`:`<script src="${asset}?v=${version}" defer></script>`)+'\n</head>');
+ }
+ await writeFile(target,html);
+}
 console.log(`Built all ${outputPages.length} pages from shared layout and official purposes.`);
