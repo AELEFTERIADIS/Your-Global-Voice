@@ -66,4 +66,15 @@
  .md-purpose-cause-toggle[aria-expanded=true]::after{transform:translateY(-30%) rotate(225deg)}
  .md-purpose-options .md-purpose-children button{padding-left:9vw;font-size:3.2vw}
  .md-purpose-check{margin-left:auto;color:var(--purpose-color,#102b49);flex:none}.md-purpose-options button:focus-visible{outline:2px solid #102b49;outline-offset:-3px}
+ /* Approved phone-only alternate-giving cards; original actions/dialogs are reused. */
+ .mobile-donate .md-other .give-alternative .give-method-grid{grid-template-columns:1fr;grid-auto-rows:1fr;gap:2.5vw}
+ .mobile-donate .md-other .give-alternative .give-other-card{position:relative;display:grid;grid-template-columns:10vw minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:4vw;row-gap:.8vw;align-items:start;align-content:center;min-height:0;padding:2vw 3vw;border:1px solid #102b49;border-radius:2vw;background:#fffdf8;box-shadow:none;text-align:left;color:#102b49}
+ .mobile-donate .md-other .give-alternative .give-other-card::before{content:'';position:absolute;left:15vw;top:2vw;bottom:2vw;width:1px;background:#d7b56d;pointer-events:none}
+ .mobile-donate .md-other .give-alternative .give-other-card>svg{grid-column:1;grid-row:1/4;align-self:center;justify-self:center;width:7vw;height:7vw;margin:0;color:#102b49;flex:none}
+ .mobile-donate .md-other .give-alternative .give-other-card h3{grid-column:2;grid-row:1;display:block;min-height:0;margin:0;padding:0;font:700 4vw/1.2 Georgia,serif;color:#102b49;text-align:left;text-wrap:wrap;justify-content:start}
+ .mobile-donate .md-other .give-alternative .give-other-card p{grid-column:2;grid-row:2;min-height:0;margin:0;padding:0;font:400 3.1vw/1.25 Georgia,serif;color:#303030;text-align:left;text-wrap:wrap;word-break:normal;overflow-wrap:normal;hyphens:none}
+ .mobile-donate .md-other .give-alternative .give-other-card p>span{display:inline;white-space:normal}
+ .mobile-donate .md-other .give-alternative .give-other-card p>span+span::before{content:' '}
+ .mobile-donate .md-other .give-alternative .give-other-action{grid-column:2;grid-row:3;justify-self:start;align-self:end;display:inline-flex;align-items:center;justify-content:center;width:auto;max-width:100%;min-height:32px;margin:0;padding:1.4vw 2vw;border:1px solid #102b49;border-radius:1.5vw;background:#edf1f5;box-shadow:none;font:700 3.2vw/1.2 Georgia,serif;color:#102b49;text-align:center;text-decoration:none;white-space:normal}
+ .mobile-donate .md-other .give-alternative .give-other-action:hover{background:#edf1f5}
 }
