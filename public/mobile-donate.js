@@ -4,6 +4,7 @@
  const onChange=()=>location.reload();if(media.addEventListener)media.addEventListener('change',onChange);else media.addListener(onChange);
  if(!media.matches)return;
  document.body.classList.add('mobile-home-page','mobile-donate-page');
+ const purposeArtwork=new Map([...document.querySelector('#donate-desktop-content').content.querySelectorAll('.give-cause')].map(el=>[el.querySelector('input').value,el.querySelector('svg').cloneNode(true)]));
  document.querySelector('#main').replaceChildren(template.content.cloneNode(true));
  const root=document.querySelector('.mobile-donate'),purpose=root.querySelector('#md-purpose'),project=root.querySelector('#md-project'),custom=root.querySelector('#giving-custom'),data=JSON.parse(root.querySelector('#md-project-data').textContent);
  // These two approved dialogs were previously initialized only on desktop.
@@ -15,11 +16,37 @@
   let opener;trigger.addEventListener('click',event=>{event.preventDefault();opener=document.activeElement;dialog.showModal();dialog.scrollTop=0;});
   dialog.querySelector('.bank-modal-x').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>opener?.focus({preventScroll:true}));
  }
+ // Keep the established selects as the checkout's canonical values; only their mobile UI changes.
+ const generalNames={'human-rights-dignity':'General Human Rights & Dignity Support','humanitarian-assistance':'General Humanitarian Assistance Support','animal-welfare':'General Animal Welfare Support','environmental-conservation':'General Environmental Protection Support'};
+ const colors={'general-support':['#102b49','#fffdf8'],'support-operations':['#102b49','#fffdf8'],'human-rights-dignity':['#7834a6','#f3edf8'],'humanitarian-assistance':['#b91c2c','#fff0ef'],'animal-welfare':['#935321','#f8f1e7'],'environmental-conservation':['#238044','#eef6ec']};
+ const oldPurpose=purpose.closest('.md-select');oldPurpose.hidden=true;root.querySelector('.md-project-group').hidden=true;
+ purposeArtwork.set('general-support',oldPurpose.querySelector('svg').cloneNode(true));
+ const operationsIcon=oldPurpose.querySelector('svg').cloneNode(true);operationsIcon.replaceChildren();
+ for(const d of ['M4 22V4h16v18M2 22h20M9 22v-5h6v5','M8 8h1m6 0h1M8 12h1m6 0h1']){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);operationsIcon.append(path);}
+ purposeArtwork.set('support-operations',operationsIcon);
+ const menu=document.createElement('div');menu.className='md-purpose-menu';
+ const trigger=document.createElement('button');trigger.type='button';trigger.id='md-purpose-trigger';trigger.className='md-select md-purpose md-purpose-trigger';trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls','md-purpose-options');
+ const triggerIcon=document.createElement('span');triggerIcon.className='md-purpose-icon';const triggerText=document.createElement('span');triggerText.className='md-purpose-text';trigger.append(triggerIcon,triggerText);
+ const options=document.createElement('div');options.id='md-purpose-options';options.className='md-purpose-options';options.hidden=true;
+ menu.append(trigger,options);oldPurpose.after(menu);root.querySelector('label[for="md-purpose"]').htmlFor=trigger.id;
+ const finalButtons=[];const causeGroups=[];
+ function decorate(button,id){const color=colors[id];button.style.setProperty('--purpose-color',color[0]);button.style.setProperty('--purpose-background',color[1]);const art=purposeArtwork.get(id)?.cloneNode(true)||oldPurpose.querySelector('svg').cloneNode(true);button.append(art);}
+ function closeMenu(focus=false){options.hidden=true;trigger.setAttribute('aria-expanded','false');if(focus)trigger.focus();}
+ function choose(causeId,projectId){purpose.value=causeId;selectPurpose(projectId);purpose.dispatchEvent(new Event('change',{bubbles:true}));if(projectId){project.value=projectId;project.dispatchEvent(new Event('change',{bubbles:true}));}closeMenu(true);}
+ function finalOption(parent,label,causeId,projectId,withIcon=false){const button=document.createElement('button');button.type='button';button.className='md-purpose-option';if(withIcon)decorate(button,causeId);const text=document.createElement('span');text.textContent=label;const check=document.createElement('span');check.className='md-purpose-check';check.textContent='✓';check.setAttribute('aria-hidden','true');button.append(text,check);button.addEventListener('click',()=>choose(causeId,projectId));parent.append(button);finalButtons.push({button,check,causeId,projectId});}
+ finalOption(options,'Our Overall Mission','general-support',undefined,true);
+ for(const cause of data){const group=document.createElement('div');group.className='md-purpose-cause';group.style.setProperty('--purpose-color',colors[cause.id][0]);group.style.setProperty('--purpose-background',colors[cause.id][1]);const button=document.createElement('button');button.type='button';button.className='md-purpose-cause-toggle';decorate(button,cause.id);const label=document.createElement('span');label.textContent=cause.name;button.append(label);button.setAttribute('aria-expanded','false');const children=document.createElement('div');children.id='md-options-'+cause.id;children.className='md-purpose-children';children.hidden=true;button.setAttribute('aria-controls',children.id);button.addEventListener('click',()=>{const open=children.hidden;for(const item of causeGroups){item.children.hidden=true;item.button.setAttribute('aria-expanded','false');}children.hidden=!open;button.setAttribute('aria-expanded',String(open));});group.append(button,children);options.append(group);causeGroups.push({id:cause.id,button,children});finalOption(children,generalNames[cause.id],cause.id,cause.id);for(const item of cause.projects)finalOption(children,item.name,cause.id,item.id);}
+ finalOption(options,'Support Our Operations','support-operations',undefined,true);
+ function syncPurposeMenu(){const name=project.value&&project.value!==purpose.value?project.selectedOptions[0]?.textContent:purpose.selectedOptions[0].textContent;if(triggerText.textContent!==name)triggerText.textContent=name;const art=purposeArtwork.get(purpose.value)||oldPurpose.querySelector('svg');if(triggerIcon.dataset.purpose!==purpose.value){triggerIcon.replaceChildren(art.cloneNode(true));triggerIcon.dataset.purpose=purpose.value;}triggerIcon.style.color=colors[purpose.value][0];for(const item of finalButtons){const selected=item.causeId===purpose.value&&(!item.projectId||item.projectId===project.value);item.check.hidden=!selected;item.button.setAttribute('aria-pressed',String(selected));}}
+ trigger.addEventListener('click',()=>{const open=options.hidden;options.hidden=!open;trigger.setAttribute('aria-expanded',String(open));if(open){for(const item of causeGroups){const selected=item.id===purpose.value;item.children.hidden=!selected;item.button.setAttribute('aria-expanded',String(selected));}}});
+ document.addEventListener('click',e=>{if(!menu.contains(e.target))closeMenu();});
+ menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeMenu(true);return;}if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;e.preventDefault();if(options.hidden){options.hidden=false;trigger.setAttribute('aria-expanded','true');}const buttons=[...options.querySelectorAll('button')].filter(b=>b.getClientRects().length);let i=buttons.indexOf(document.activeElement);i=e.key==='Home'?0:e.key==='End'?buttons.length-1:e.key==='ArrowDown'?(i+1)%buttons.length:(i-1+buttons.length)%buttons.length;buttons[i]?.focus();});
  const methodNames={card:'Credit / Debit Card',paypal:'PayPal',ach:'Bank Account (ACH)'};
  function update(){
   const selected=root.querySelector('[name=giving-amount]:checked').value,frequency=root.querySelector('[name=giving-frequency]:checked').value,method=root.querySelector('[name=md-method]:checked').value;
   root.querySelector('.md-custom').hidden=selected!=='custom';custom.disabled=selected!=='custom';
   const amount=Number(selected==='custom'?custom.value:selected),valid=selected!=='custom'||(custom.value&&custom.checkValidity());
+  syncPurposeMenu();
   root.querySelector('#md-summary-purpose').textContent=purpose.selectedOptions[0].textContent;
   const summaryProject=root.querySelector('#md-summary-project');summaryProject.hidden=!project.value||project.value===purpose.value;summaryProject.textContent=summaryProject.hidden?'':project.selectedOptions[0].textContent;
   root.querySelector('#md-summary-amount').textContent=valid?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(amount):'Enter a valid amount';
@@ -30,9 +57,8 @@
  function selectPurpose(projectId){
   project.replaceChildren();
   const cause=data.find(c=>c.id===purpose.value);
-  root.querySelector('.md-project-group').hidden=!cause;project.disabled=!cause;
+  root.querySelector('.md-project-group').hidden=true;project.disabled=!cause;
   if(cause){
-   const generalNames={'human-rights-dignity':'General Human Rights & Dignity Support','humanitarian-assistance':'General Humanitarian Assistance Support','animal-welfare':'General Animal Welfare Support','environmental-conservation':'General Environmental Protection Support'};
    project.add(new Option(generalNames[cause.id],cause.id));
    cause.projects.forEach(p=>project.add(new Option(p.name,p.id)));
    if([...project.options].some(o=>o.value===projectId))project.value=projectId;

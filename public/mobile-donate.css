@@ -51,4 +51,18 @@
  .mobile-donate .md-box + .mobile-home-wave{margin-top:4px}
  .mobile-donate .mobile-home-footer{margin-top:8px;font-size:1rem;line-height:normal}
  .md-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.mobile-donate [hidden]{display:none!important}.mobile-donate button:focus-visible,.mobile-donate select:focus-visible,.mobile-donate summary:focus-visible{outline:2px solid #102b49;outline-offset:2px}
+ .md-purpose-trigger{background:#fffdf8;width:100%;padding:0 6.5vw 0 2.2vw;gap:3.1vw;font:400 3.8vw/1.2 Georgia,serif;color:#071747;text-align:left;cursor:pointer}
+ .md-purpose-trigger[aria-expanded=true]::after{transform:translateY(-30%) rotate(225deg)}
+ .md-purpose-icon{display:flex;flex:none;width:5.2vw;height:5.2vw}.md-purpose-icon svg{width:100%;height:100%}.md-purpose-text{min-width:0;overflow-wrap:normal;word-break:normal;hyphens:none}
+ .md-purpose-options{margin-top:1vw;border:1px solid #d7b56d;border-radius:1.4vw;overflow:hidden;background:#fffdf8}
+ .md-purpose-options button{display:flex;align-items:center;gap:2vw;width:100%;position:relative;border:0;border-radius:0;margin:0;padding:1.5vw 2.2vw;min-height:8vw;font:400 3.35vw/1.3 Georgia,serif;text-align:left;color:#102b49;background:#fffdf8;cursor:pointer;white-space:normal;word-break:normal;hyphens:none}
+ .md-purpose-options button>svg{width:5.2vw;height:5.2vw;flex:none;color:var(--purpose-color,#102b49)}
+ .md-purpose-cause{border:0;background:#fffdf8}
+ .md-purpose-cause:nth-child(2){border-top:1px solid #d7b56d}
+ .md-purpose-cause:nth-last-child(2){border-bottom:1px solid #d7b56d}
+ .md-purpose-options .md-purpose-cause-toggle{padding-right:7vw;color:var(--purpose-color);font-weight:700}
+ .md-purpose-cause-toggle::after{content:'';position:absolute;right:3vw;top:50%;width:1.7vw;height:1.7vw;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg)}
+ .md-purpose-cause-toggle[aria-expanded=true]::after{transform:translateY(-30%) rotate(225deg)}
+ .md-purpose-options .md-purpose-children button{padding-left:9vw;font-size:3.2vw}
+ .md-purpose-check{margin-left:auto;color:var(--purpose-color,#102b49);flex:none}.md-purpose-options button:focus-visible{outline:2px solid #102b49;outline-offset:-3px}
 }
