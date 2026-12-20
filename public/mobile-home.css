@@ -6,12 +6,12 @@
  body.mobile-home-page .desktop-header-column{display:none}
  body.mobile-home-page .header-brand{display:flex;align-items:center;gap:1.4vw;flex:1;min-width:0}
  body.mobile-home-page .header-logo{width:23vw;height:auto;object-fit:contain;flex:none;clip-path:ellipse(49.3% 48.2% at 49.76% 49.12%);transform:none}
- body.mobile-home-page .wordmark{display:block;min-width:0;min-height:0;padding:3vw 0 3vw 2vw;border-left:1px solid #c59438;color:#061440;font:700 4.85vw/1.1 Georgia,serif;text-transform:uppercase}
+ body.mobile-home-page .wordmark{display:block;flex:1;box-sizing:border-box;min-width:0;min-height:0;padding:3vw 2vw;border-inline:1px solid #c59438;text-align:center;color:#061440;font:700 4.4135vw/1.1 Georgia,serif;text-transform:uppercase}
  body.mobile-home-page .wordmark .desktop-brand-name{display:block;font:inherit;letter-spacing:0;margin:0;text-transform:uppercase;white-space:nowrap}
- body.mobile-home-page .wordmark .desktop-brand-caption{display:flex;align-items:center;justify-content:center;gap:1.2vw;font:400 2.5vw/1.4 Georgia,serif;letter-spacing:0;margin-top:1vw;white-space:nowrap}
- body.mobile-home-page .wordmark .desktop-brand-caption::before,body.mobile-home-page .wordmark .desktop-brand-caption::after{content:"";height:1px;width:2.7vw;flex:none;background:#d7b56d}
+ body.mobile-home-page .wordmark .desktop-brand-caption{display:flex;align-items:center;justify-content:center;gap:1.092vw;font:400 2.275vw/1.4 Georgia,serif;letter-spacing:0;margin-top:.91vw;white-space:nowrap}
+ body.mobile-home-page .wordmark .desktop-brand-caption::before,body.mobile-home-page .wordmark .desktop-brand-caption::after{content:"";height:1px;width:2.457vw;flex:none;background:#d7b56d}
  body.mobile-home-page .mobile-menu{position:static;width:auto;border:0;flex:none}
- body.mobile-home-page .mobile-menu summary{font-size:0;width:7vw;min-height:44px;justify-content:center;color:#061440}
+ body.mobile-home-page .mobile-menu summary{position:relative;top:-2.0475vw;font-size:0;width:7vw;min-height:44px;justify-content:center;color:#061440}
  body.mobile-home-page .mobile-menu summary>span{display:none}
  body.mobile-home-page .mobile-menu summary::after{content:'';width:6vw;height:4.8vw;background:linear-gradient(#061440 0 18%,transparent 18% 41%,#061440 41% 59%,transparent 59% 82%,#061440 82%);border-radius:1px}
  body.mobile-home-page .mobile-menu nav{position:absolute;top:100%;left:12px;right:12px;z-index:8;padding:18px;background:#fff8ed;border:1px solid #d7b56d;border-radius:12px;box-shadow:0 4px 12px #102b4922}
