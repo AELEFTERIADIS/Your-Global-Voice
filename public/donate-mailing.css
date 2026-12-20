@@ -52,3 +52,40 @@ body:has(>.mailing-print-document){margin:0!important;background:#fff!important}
 .mailing-sheet{padding:10px 20px}
 .donate-mailing-dialog h2{font-size:40px}.mailing-ribbon strong{font-size:35px}.mailing-payable{font-size:25px}.mailing-address-panel{margin:0}.mailing-address-text{padding-left:18px}.mailing-address-text h3{font-size:25px}.mailing-address-text address{font-size:24px}.mailing-memo p{font-size:22px}.mailing-support p{font-size:24px}.mailing-support a{font-size:28px}
 }
+
+/* Clean mobile mailing dialog; desktop and the print document remain unchanged. */
+.mailing-mobile-envelope{display:none}
+@media screen and (max-width:47.999rem){
+ .donate-mailing-dialog:not(.mailing-print-document){width:calc(100% - 28px);max-width:420px;max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid #102b49;border-radius:14px;background:#fdfdfc;box-shadow:0 12px 32px #0003;color:#102b49;font-family:Georgia,'Times New Roman',serif}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-sheet{padding:16px;text-align:left;background:#fdfdfc}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-ornament,.donate-mailing-dialog:not(.mailing-print-document) .mailing-wave{display:none}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-mobile-envelope{display:block;position:absolute;left:16px;top:16px;width:24px;height:24px;color:#102b49}
+ .donate-mailing-dialog:not(.mailing-print-document) h2{font:700 clamp(18px,4.8vw,22px)/1.25 Georgia,serif;margin:0 27px 14px 34px;color:#102b49;text-align:left}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-x{right:10px;top:12px;width:30px;height:30px;padding:5px;border:0;border-radius:0;background:transparent;color:#102b49;box-shadow:none}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-x svg{stroke-width:2}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-flourish{display:block;width:100%;height:0;margin:12px 0;border:0;border-top:1px solid #d7b56d;overflow:hidden}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-flourish>*{display:none}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-payable{font:400 13px/1.4 Georgia,serif;margin:0 0 4px;color:#303030;text-align:left}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-ribbon{width:100%;padding:0;margin:0 0 14px;border:0;border-radius:0;background:transparent;color:#102b49;clip-path:none;text-align:left}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-ribbon strong{font:700 16px/1.3 Georgia,serif;white-space:normal}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-address-panel{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;margin:0;padding:0;border:0;border-radius:0;background:transparent}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-map{display:flex;align-items:center;justify-content:center;width:26px;min-height:32px;padding:2px;margin:0;color:#102b49}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-map>svg{width:22px;height:28px;fill:none;stroke:#102b49}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-map>svg circle{fill:none;stroke:#102b49}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-address-text{padding:0;border:0;text-align:left}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-address-text h3{font:700 14px/1.3 Georgia,serif;margin:0 0 7px;color:#102b49}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-address-text address{font:400 13.5px/1.4 Georgia,serif;color:#303030;overflow-wrap:break-word}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-address-text address a{color:inherit;text-decoration:underline;text-decoration-color:#b9c2cc;text-decoration-thickness:1px;text-underline-offset:2px}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-memo{display:flex;align-items:flex-start;justify-content:flex-start;gap:8px;margin:12px 0 0}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-memo>svg{width:18px;height:20px;color:#102b49;flex:none}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-memo p{font:400 12px/1.45 Georgia,serif;margin:0;color:#303030;text-align:left}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-desktop-break{display:none}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-support{display:flex;align-items:flex-start;justify-content:flex-start;gap:8px;margin:0 0 14px}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-support>svg{width:18px;height:20px;color:#102b49;flex:none}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-support p{font:400 12.5px/1.4 Georgia,serif;margin:0;color:#303030;text-align:left}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-support a{font:400 13px/1.4 Georgia,serif;color:#102b49;text-decoration:none}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-actions{display:flex;align-items:center;justify-content:flex-start;gap:0;margin:0}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-actions button{min-height:32px;padding:6px 10px;border:1px solid #102b49;border-radius:6px;background:#edf1f5;color:#102b49;font:700 12.5px/1.2 Georgia,serif;box-shadow:none}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-print{gap:7px}
+ .donate-mailing-dialog:not(.mailing-print-document) .mailing-print svg{width:16px;height:16px}
+}
