@@ -149,6 +149,12 @@ await writeEnvironmentalProtectionPage();
 const contactOutput = new URL('../public/contact.html',import.meta.url);
 const contactPageHtml = await readFile(contactOutput,'utf8');
 await writeFile(contactOutput,contactPageHtml.replace(/(<main id="main" tabindex="-1">)[\s\S]*?(<\/main>)/,(_,start,end)=>start+renderContactHero(renderContact(contact),contact)+end));
+// Optical divider placement is isolated from the approved desktop header script.
+const dividerVersion=createHash('sha256').update(await readFile(new URL('../public/mobile-header-dividers.js',import.meta.url))).digest('hex').slice(0,16);
+for(const file of publishedPages){
+ const target=new URL('../public/'+file,import.meta.url);const html=await readFile(target,'utf8');
+ await writeFile(target,html.replace('</head>',`<script src="mobile-header-dividers.js?v=${dividerVersion}" defer></script>\n</head>`));
+}
 // Shared phone-only wave rules load last; desktop/tablet rendering is excluded.
 const mobileWaveVersion=createHash('sha256').update(await readFile(new URL('../public/mobile-waves.css',import.meta.url))).digest('hex').slice(0,16);
 for(const file of [...publishedPages,'donation-thank-you.html']){
