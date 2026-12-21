@@ -63,7 +63,7 @@ test('all pages share working navigation and preserve the approved purposes', as
     assert.equal(logo.headers.get('content-type'), 'image/png');
     assert.match(response.headers.get('content-security-policy'), /img-src 'self'/);
     assert.deepEqual(new Uint8Array((await logo.arrayBuffer()).slice(0, 8)), new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]));
-    assert.equal((html.match(/<h1[ >]/g) ?? []).length, route === '/' ? 4 : route === '/donate' ? 3 : ['/about','/mission','/purposes','/get-involved','/donate'].includes(route) ? 2 : 1);
+    assert.equal((html.match(/<h1[ >]/g) ?? []).length, route === '/' ? 4 : route === '/donate' ? 3 : ['/about','/mission','/purposes','/get-involved','/donate','/contact'].includes(route) ? 2 : 1);
     assert.match(html, /<link rel="stylesheet" href="styles\.css(?:\?v=[a-f0-9]{16})?">/);
     const stylesheet = await fetch(new URL('styles.css', response.url));
     assert.equal(stylesheet.status, 200);
@@ -138,7 +138,7 @@ test('complete draft links, mobile navigation, and donation guidance', async (t)
     assert.match(html, /<details class="mobile-menu"><summary>Menu/);
     assert.match(html, /<meta name="description"/);
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
-      if (/^(mailto:|https:)/.test(href)) {
+      if (/^(mailto:|tel:|https:)/.test(href)) {
         assert.ok(['/', '/about', '/mission', '/contact', '/donate'].includes(route) || href === 'https://www.facebook.com/people/Your-Global-Voice-Inc/61565778235381/' || href === 'https://www.instagram.com/yourglobalvoice/' || href === 'https://www.tiktok.com/@yourglobalvoice' || href === 'https://x.com/YGV_org' || /^(mailto:info@ygvoice\.org$|https:\/\/wa\.me\/16316379508$|https:\/\/www\.google\.com\/maps\/search\/)/.test(href));
         continue;
       }
@@ -163,7 +163,7 @@ test('every generated page link resolves to an existing sibling file', async () 
     const page = new URL(`../public/${name}.html`, import.meta.url);
     const html = await readFile(page, 'utf8');
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
-      if (/^(#|mailto:|https:)/.test(href)) continue;
+      if (/^(#|mailto:|tel:|https:)/.test(href)) continue;
       assert.ok(!href.startsWith('/'), `${name}: root-relative link ${href}`);
       const target = new URL(href, page);
       assert.equal(new URL('.', target).href, new URL('.', page).href);

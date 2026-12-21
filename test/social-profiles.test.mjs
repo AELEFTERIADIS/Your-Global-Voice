@@ -8,7 +8,7 @@ const facebookUrl = 'https://www.facebook.com/people/Your-Global-Voice-Inc/61565
 test('every generated desktop and mobile Facebook, Instagram, TikTok and X icon links directly to its approved profile', async () => {
   for (const file of pagesFiles) {
     const html = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
-    const expectedCount = ['index.html', 'donate.html'].includes(file) ? 2 : 1;
+    const expectedCount = ['index.html', 'donate.html', 'contact.html'].includes(file) ? 2 : 1;
     const facebookLinks = [...html.matchAll(/<a\b[^>]*aria-label="Facebook \(opens in a new tab\)"[^>]*>[\s\S]*?<\/a>/g)].map(m => m[0]);
     assert.equal(facebookLinks.length, expectedCount, file);
     for (const anchor of facebookLinks) {

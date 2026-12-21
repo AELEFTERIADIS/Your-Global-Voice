@@ -19,7 +19,7 @@ test('Pages artifact preserves all pages, excludes private files, and works unde
     assert.match(html, /http-equiv="Content-Security-Policy"/);
     assert.equal(html.replace(/\n  <meta http-equiv="Content-Security-Policy" content="[^"]+">/, '').replace(/\n  <meta name="ygv-hosting" content="static">/, ''), source);
     for (const [, target] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
-      if (/^(#|mailto:|https:)/.test(target)) continue;
+      if (/^(#|mailto:|tel:|https:)/.test(target)) continue;
       assert.ok(!target.startsWith('/'));
       assert.equal(decodeURIComponent(new URL(target, `https://example.github.io/Your-Global-Voice/${file}`).pathname), `/Your-Global-Voice/${target.split(/[?#]/)[0]}`);
       await access(new URL(target, pathToFileURL(join(destination, file))));

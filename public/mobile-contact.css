@@ -1,0 +1,50 @@
+@media(max-width:47.999rem){
+ body.mobile-contact-page{background:#fffcf7;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ body.mobile-contact-page .contact-reference-shell{width:100%;margin:0;background:#fffcf7}
+ body.mobile-contact-page #main{width:100%;margin:0;padding:0}
+ .mobile-contact{font:400 clamp(12px,3.35vw,15px)/1.3 Georgia,'Times New Roman',serif;color:#303030}
+ .mobile-contact *{box-sizing:border-box;min-width:0}
+ .mobile-contact>.mobile-home-wave{display:block;width:100%;height:3.575vw;margin:0}
+ .mobile-contact .mc-box{margin:4px 3.7vw;border:2px solid #102b49;border-radius:3.4vw;padding:12px 3.5vw;background:#fdfdfc}
+ .mobile-contact h1{display:flex;align-items:center;gap:8px;font:700 1.3em/1.2 Georgia,serif;color:#102b49;margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid #d7b56d}
+ .mobile-contact h1 svg{width:21px;height:21px}
+ .mobile-contact .contact-form{display:block;margin:0;padding:0;border:0;background:none}
+ .mobile-contact .mc-grid{display:grid;grid-template-columns:1fr;gap:7px;margin-bottom:7px}
+ .mobile-contact .mc-wide{grid-column:1/-1}
+ .mobile-contact label{display:block;margin:0 0 3px;font:700 1em/1.2 Georgia,serif;color:#102b49}
+ .mobile-contact .mc-field>label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .mobile-contact input::placeholder,.mobile-contact textarea::placeholder{color:#505050;opacity:1}
+ .mobile-contact label span{font-weight:400}
+ .mobile-contact .mc-control{display:flex;align-items:center;position:relative}
+ .mobile-contact .mc-control>svg{position:absolute;left:8px;top:9px;width:15px;height:15px;color:#102b49;pointer-events:none}
+ .mobile-contact input:not([type=checkbox]),.mobile-contact select,.mobile-contact textarea{display:block;width:100%;min-height:34px;margin:0;padding:6px 6px 6px 29px;border:1px solid #aeb7c0;border-radius:6px;background:#fff;color:#303030;font:400 16px/1.2 Georgia,serif}
+ .mobile-contact select{font-size:1em;padding-right:16px}
+ .mobile-contact textarea{min-height:65px;height:65px;padding-bottom:21px;resize:vertical}
+ .mobile-contact .mc-phone{display:grid;grid-template-columns:76px 1fr;gap:4px}
+ .mobile-contact .mc-phone select,.mobile-contact .mc-phone input{padding-left:5px}
+ .mobile-contact .mc-phone select{font-size:12px;padding-right:15px}
+ body.mobile-contact-page #main~.desktop-home-footer{display:none}
+ .mobile-contact .mobile-home-footer{margin-top:8px;font-size:1rem;line-height:normal}
+ .mobile-contact #mc-count{position:absolute;right:8px;bottom:5px;text-align:right;font-size:.78em;margin:0;color:#505050;pointer-events:none}
+ .mobile-contact .mc-message{padding-top:9px;padding-bottom:9px}
+ .mobile-contact h1{margin-bottom:8px;padding-bottom:7px}
+ .mobile-contact .mc-message form>.mc-field{margin-bottom:6px}
+ .mobile-contact #contact-privacy{display:flex;align-items:flex-start;gap:5px;font:400 .82em/1.3 Georgia,serif;margin:0 0 8px;color:#303030}
+ .mobile-contact #contact-privacy svg{width:14px;height:14px;flex:none;color:#b91c2c}
+ .mobile-contact .mc-consent{display:flex;align-items:flex-start;gap:6px;font:400 .84em/1.3 Georgia,serif;color:#303030;margin:0 0 9px}
+ .mobile-contact .mc-consent input{width:16px;height:16px;flex:none;margin:0;accent-color:#102b49}
+ .mobile-contact .mc-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .mobile-contact .mc-actions small{font-size:.82em}
+ .mobile-contact .mc-actions button{min-height:38px;padding:8px 14px;border:1px solid #102b49;border-radius:7px;background:#102b49;color:#fff;font:700 1em/1.2 Georgia,serif;box-shadow:none}
+ .mobile-contact :is(input,select,textarea,button,a):focus-visible{outline:2px solid #102b49;outline-offset:2px}
+ .mobile-contact #contact-status:empty,.mobile-contact #contact-result:empty{display:none}
+ .mobile-contact #contact-status,.mobile-contact #contact-result{font:400 .9em/1.4 Georgia,serif;margin:8px 0}
+ .mobile-contact .mc-info-row{display:flex;align-items:flex-start;gap:9px;padding:10px 0;border-top:1px solid #d7b56d}
+ .mobile-contact .mc-info-row:first-child{border:0;padding-top:0}
+ .mobile-contact .mc-info-row:last-child{padding-bottom:0}
+ .mobile-contact .mc-info-row>svg{width:18px;height:18px;flex:none;color:#102b49}
+ .mobile-contact .mc-information h2{font:700 1.05em/1.25 Georgia,serif;color:#102b49;margin:0 0 3px}
+ .mobile-contact .mc-info-row a{color:#102b49;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;overflow-wrap:anywhere}
+ .mobile-contact .mc-info-row a[href^="mailto:"],.mobile-contact .mc-info-row a[href^="tel:"]{text-decoration:none}
+ .mobile-contact address{font:inherit}
+}

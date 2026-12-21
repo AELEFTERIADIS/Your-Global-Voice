@@ -1,3 +1,4 @@
+import {renderMobileContact} from './mobile-contact.mjs';
 import {pagesFiles as publishedPages} from './prepare-pages.mjs';
 import {renderMobileDonate} from './mobile-donate.mjs';
 import {renderMobileHome} from './mobile-home.mjs';
@@ -147,8 +148,11 @@ await writeHumanitarianPage();
 await writeAnimalWelfarePage();
 await writeEnvironmentalProtectionPage();
 const contactOutput = new URL('../public/contact.html',import.meta.url);
-const contactPageHtml = await readFile(contactOutput,'utf8');
-await writeFile(contactOutput,contactPageHtml.replace(/(<main id="main" tabindex="-1">)[\s\S]*?(<\/main>)/,(_,start,end)=>start+renderContactHero(renderContact(contact),contact)+end));
+let contactPageHtml = await readFile(contactOutput,'utf8');
+const mobileContactAssets = `<link rel="stylesheet" href="mobile-home.css" media="(max-width:47.999rem)"><link rel="stylesheet" href="mobile-contact.css?v=${createHash('sha256').update(await readFile(new URL('../public/mobile-contact.css',import.meta.url))).digest('hex').slice(0,16)}"><script src="mobile-contact.js?v=${createHash('sha256').update(await readFile(new URL('../public/mobile-contact.js',import.meta.url))).digest('hex').slice(0,16)}" defer></script>`;
+contactPageHtml=contactPageHtml.replace('<script src="contact-country.js"',mobileContactAssets+'<script src="contact-country.js"');
+contactPageHtml=contactPageHtml.replace('src="contact-country.js"',`src="contact-country.js?v=${createHash('sha256').update(await readFile(new URL('../public/contact-country.js',import.meta.url))).digest('hex').slice(0,16)}"`);
+await writeFile(contactOutput,contactPageHtml.replace(/(<main id="main" tabindex="-1">)[\s\S]*?(<\/main>)/,(_,start,end)=>start+renderContactHero(renderContact(contact),contact)+renderMobileContact()+end));
 // Optical divider placement is isolated from the approved desktop header script.
 const dividerVersion=createHash('sha256').update(await readFile(new URL('../public/mobile-header-dividers.js',import.meta.url))).digest('hex').slice(0,16);
 for(const file of publishedPages){
