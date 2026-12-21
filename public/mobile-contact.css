@@ -31,7 +31,7 @@
  .mobile-contact .mc-message form>.mc-field{margin-bottom:6px}
  .mobile-contact #contact-privacy{display:flex;align-items:flex-start;gap:5px;font:italic 400 .76em/1.3 Georgia,serif;margin:0 0 8px;color:#303030}
  .mobile-contact #contact-privacy svg{width:14px;height:14px;flex:none;color:#b91c2c}
- .mobile-contact .mc-consent{display:flex;align-items:flex-start;gap:6px;font:400 .84em/1.3 Georgia,serif;color:#303030;margin:0 0 9px}
+ .mobile-contact .mc-consent{display:flex;align-items:flex-start;gap:6px;font:400 .756em/1.3 Georgia,serif;color:#303030;margin:0 0 9px}
  .mobile-contact .mc-consent input{width:16px;height:16px;flex:none;margin:0;accent-color:#102b49}
  .mobile-contact .mc-actions{padding-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px}
  .mobile-contact .mc-actions small{font-size:.82em}
