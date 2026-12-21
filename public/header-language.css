@@ -36,3 +36,10 @@
  body .site-header .header-inner.has-centered-mobile-brand::before{left:var(--mobile-divider-left,19%);transform:translateX(-50%)}
  body .site-header .header-inner.has-centered-mobile-brand::after{left:var(--mobile-divider-right,81%);transform:translateX(-50%)}
 }
+
+/* Approved mobile-only subtitle and compact-selector refinements. */
+@media(max-width:47.999rem){
+ body.mobile-home-page .wordmark .desktop-brand-caption,
+ body .site-header .has-centered-mobile-brand .desktop-brand-caption{font-size:2.5025vw;line-height:3.185vw;color:#061A30}
+ .site-header .header-language{transform:translateX(-50%) scale(1.05);transform-origin:top center}
+}
