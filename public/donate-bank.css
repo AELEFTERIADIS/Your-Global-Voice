@@ -72,3 +72,28 @@
  .donate-inkind-dialog .bank-modal-email>svg{width:18px;height:18px;color:#102b49;flex:none}
  .donate-inkind-dialog .bank-modal-email>span{border:0;padding:0;font:400 13px/1.4 Georgia,serif;color:#102b49;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
 }
+
+/* Phone-only Partner With Us redesign. */
+.corporate-mobile-icon,.corporate-mobile-content{display:none}
+@media screen and (max-width:47.999rem){
+ .donate-corporate-dialog{width:calc(100% - 28px);max-width:420px;max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid #102b49;border-radius:14px;background:#fdfdfc;box-shadow:0 12px 32px #0003;color:#102b49;font-family:Georgia,'Times New Roman',serif}
+ .donate-corporate-dialog .bank-modal-sheet{padding:16px;text-align:left;background:#fdfdfc}
+ .donate-corporate-dialog .bank-modal-ornament,.donate-corporate-dialog .bank-modal-bottom-wave{display:none}
+ .donate-corporate-dialog .corporate-mobile-icon{display:block;position:absolute;left:16px;top:16px;width:24px;height:24px;color:#102b49}
+ .donate-corporate-dialog h2{font:700 clamp(18px,4.8vw,22px)/1.25 Georgia,serif;margin:0 27px 14px 34px;color:#102b49;text-align:left}
+ .donate-corporate-dialog .bank-modal-x{right:10px;top:12px;width:30px;height:30px;padding:5px;border:0;border-radius:0;background:transparent;color:#102b49;box-shadow:none}
+ .donate-corporate-dialog .bank-modal-divider{display:block;width:100%;height:0;margin:12px 0;border:0;border-top:1px solid #d7b56d;overflow:hidden}
+ .donate-corporate-dialog .bank-modal-divider>*{display:none}
+ .donate-corporate-dialog .bank-modal-ornament,.donate-corporate-dialog .bank-modal-bottom-wave,.donate-corporate-dialog .bank-modal-intro,.donate-corporate-dialog .bank-modal-request,.donate-corporate-dialog .bank-modal-divider{display:none}
+ .donate-corporate-dialog .corporate-mobile-content{display:block}
+ .donate-corporate-dialog .corporate-mobile-icon svg{width:100%;height:100%}
+ .donate-corporate-dialog .corporate-mobile-content p{font:400 13px/1.45 Georgia,serif;color:#303030;margin:0;text-align:left;hyphens:none;overflow-wrap:normal}
+ .donate-corporate-dialog .corporate-mobile-divider{border-top:1px solid #d7b56d;margin:12px 0}
+ .donate-corporate-dialog .corporate-mobile-content h3{font:700 14px/1.3 Georgia,serif;color:#102b49;margin:0 0 9px;text-align:left}
+ .donate-corporate-dialog .corporate-mobile-content ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+ .donate-corporate-dialog .corporate-mobile-content li{display:flex;align-items:center;gap:9px;font:400 13px/1.35 Georgia,serif;color:#303030;text-align:left}
+ .donate-corporate-dialog .corporate-mobile-content li svg{width:18px;height:18px;flex:none;color:#102b49}
+ .donate-corporate-dialog .corporate-mobile-contact h3,.donate-corporate-dialog .corporate-mobile-contact p{text-align:center}
+ .donate-corporate-dialog .corporate-mobile-contact a{display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;max-width:100%;margin:10px auto 0;color:#102b49;text-decoration:none;font:400 13px/1.4 Georgia,serif}
+ .donate-corporate-dialog .corporate-mobile-contact a svg{width:18px;height:18px;flex:none}
+}

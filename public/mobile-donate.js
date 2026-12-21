@@ -11,7 +11,7 @@
  for(const [index,selector] of [[2,'.donate-inkind-dialog'],[3,'.donate-corporate-dialog']]){
   const dialog=root.parentElement.querySelector(selector),trigger=root.querySelectorAll('.give-other-action')[index];
   if(!dialog||!trigger)continue;
-  document.body.append(dialog);dialog.id=index===2?'mobile-donate-resources':'mobile-donate-partnerships';
+  document.body.append(dialog);dialog.id=index===2?'mobile-donate-resources':'mobile-donate-partnerships';if(index===3){const intro=dialog.querySelector('.corporate-mobile-content>p');intro.id='corporate-mobile-intro';dialog.setAttribute('aria-describedby',intro.id);}
   if(index===2){dialog.querySelector('.inkind-modal-x').setAttribute('aria-label','Close In-Kind Contributions');const divider=dialog.querySelector('.bank-modal-request + .bank-modal-divider');if(divider)dialog.querySelector('.bank-modal-email').before(divider);}
   trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',dialog.id);
   let opener;trigger.addEventListener('click',event=>{event.preventDefault();opener=document.activeElement;dialog.showModal();dialog.scrollTop=0;});
