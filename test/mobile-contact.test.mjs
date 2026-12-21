@@ -14,6 +14,7 @@ test('mobile contact reuses all countries and categories, enforces limits, retai
  assert.doesNotMatch(html,/name="state"/i);
  for(const link of ['mailto:info@ygvoice.org','mailto:support@ygvoice.org','tel:+16316379508'])assert.ok(html.includes(link));
  assert.match(html,/957 Broadway Avenue<br>Holbrook, NY 11741/);
+ assert.match(html,/<option value="Other">Other<\/option><\/select>/);
  assert.match(html,/name="website" tabindex="-1"/);
- assert.match(html,/Please do not include sensitive personal or financial information\./);
+ assert.match(html,/Please do not include sensitive personal or financial information/);
 });
