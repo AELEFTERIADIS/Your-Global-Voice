@@ -19,7 +19,7 @@
  .mobile-contact .mc-control>svg{position:absolute;left:8px;top:9px;width:15px;height:15px;color:#102b49;pointer-events:none}
  .mobile-contact input:not([type=checkbox]),.mobile-contact select,.mobile-contact textarea{display:block;width:100%;min-height:34px;margin:0;padding:6px 6px 6px 29px;border:1px solid #aeb7c0;border-radius:6px;background:#fff;color:#303030;font:400 16px/1.2 Georgia,serif}
  .mobile-contact select{font-size:1em;padding-right:16px}
- .mobile-contact textarea{min-height:78px;height:78px;padding-bottom:21px;resize:vertical}
+ .mobile-contact textarea{min-height:93.6px;height:93.6px;padding-bottom:21px;resize:vertical}
  .mobile-contact .mc-phone{display:grid;grid-template-columns:76px 1fr;gap:4px}
  .mobile-contact .mc-phone select,.mobile-contact .mc-phone input{padding-left:5px}
  .mobile-contact .mc-phone select{font-size:12px;padding-right:15px}
@@ -33,7 +33,7 @@
  .mobile-contact #contact-privacy svg{width:14px;height:14px;flex:none;color:#b91c2c}
  .mobile-contact .mc-consent{display:flex;align-items:flex-start;gap:6px;font:400 .84em/1.3 Georgia,serif;color:#303030;margin:0 0 9px}
  .mobile-contact .mc-consent input{width:16px;height:16px;flex:none;margin:0;accent-color:#102b49}
- .mobile-contact .mc-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .mobile-contact .mc-actions{padding-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px}
  .mobile-contact .mc-actions small{font-size:.82em}
  .mobile-contact .mc-actions button{min-height:38px;padding:8px 21px;border:1px solid #102b49;border-radius:7px;background:#102b49;color:#fff;font:700 1em/1.2 Georgia,serif;box-shadow:none}
  .mobile-contact :is(input,select,textarea,button,a):focus-visible{outline:2px solid #102b49;outline-offset:2px}
