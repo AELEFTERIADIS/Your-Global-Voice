@@ -94,6 +94,7 @@
  .donate-corporate-dialog .corporate-mobile-content li{display:flex;align-items:center;gap:9px;font:400 13px/1.35 Georgia,serif;color:#303030;text-align:left}
  .donate-corporate-dialog .corporate-mobile-content li svg{width:18px;height:18px;flex:none;color:#102b49}
  .donate-corporate-dialog .corporate-mobile-contact h3,.donate-corporate-dialog .corporate-mobile-contact p{text-align:center}
+ .donate-corporate-dialog .corporate-mobile-contact .corporate-contact-prompt{margin-top:7px;font:italic 400 12px/1.45 Georgia,serif;text-align:center}
  .donate-corporate-dialog .corporate-mobile-contact a{display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;max-width:100%;margin:10px auto 0;color:#102b49;text-decoration:none;font:400 13px/1.4 Georgia,serif}
  .donate-corporate-dialog .corporate-mobile-contact a svg{width:18px;height:18px;flex:none}
 }

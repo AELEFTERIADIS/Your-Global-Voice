@@ -9,7 +9,7 @@ test('corporate modal has approved wording, device-specific email links and X-on
  assert.ok(html.includes(`href="mailto:${email}"`));
  assert.equal((html.match(/<a\b/g)||[]).length,2);
  assert.match(html,/href="mailto:info@ygvoice.org"/);
- for(const text of ['Partnership Opportunities','Corporate Giving','Program &amp; Project Sponsorship','In-Kind Contributions','Employee Giving &amp; Volunteering','Become a Partner','Together, we can create a lasting impact'])assert.ok(html.includes(text));
+ for(const text of ['Partnership Opportunities','Corporate Giving','Program &amp; Project Sponsorship','In-Kind Contributions','Employee Giving &amp; Volunteering','Become a Partner','Together, we can create a lasting impact','And More','For more information, please contact us'])assert.ok(html.includes(text));
  assert.equal((html.match(/<button\b/g)||[]).length,1);
  assert.match(html,/aria-labelledby="corporate-modal-title"/);
  assert.match(html,/aria-label="Close Partner With Us"/);
