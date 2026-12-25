@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {renderDesktopHomeClosing,renderDesktopHomeFooter} from '../scripts/desktop-home.mjs';
 const html=await readFile(new URL('../public/about.html',import.meta.url),'utf8');
-const desktop=html.split('<div class="desktop-about-page desktop-about-current-reference">')[1].split('<div class="about-compact-preserved">')[0];
+const desktop=html.split('<div class="desktop-about-page desktop-about-current-reference">')[1].split('<div class="about-compact-preserved">')[0].split('<template id="mobile-about-content">')[0];
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 test('desktop About preserves complete source biographies and original portrait identities',async()=>{
  const source=await readFile(new URL('../scripts/build.mjs',import.meta.url),'utf8');
