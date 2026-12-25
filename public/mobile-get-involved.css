@@ -14,12 +14,12 @@
  .mgi-intro h2{display:flex;align-items:center;justify-content:center;gap:10px;font:italic 700 1.4em/1.2 Georgia,serif;margin:0 0 8px;color:#102b49;text-align:center}
  .mgi-intro h2::before,.mgi-intro h2::after{content:'';height:1px;width:30px;background:#d7b56d;flex:none}
  .mgi-intro p{margin:0;font:400 clamp(14px,3.76vw,16.25px)/1.4 Georgia,serif;color:#000;text-indent:16px;text-align:justify;text-align-last:start;text-justify:inter-word;text-wrap:pretty;word-spacing:normal;overflow-wrap:normal;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:7 3 3}
- .mgi-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 3.7vw}
- .mgi-card{display:flex;align-items:center;gap:7px;padding:10px 8px;min-height:104px;background:#e8edf2;border:1px solid #102b49;border-radius:12px;text-decoration:none;color:#102b49}
+ .mgi-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px;margin:10px 3.7vw}
+ .mgi-card{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:center;column-gap:6px;row-gap:4px;padding:7px 8px;min-height:96px;background:#e8edf2;border:1px solid #102b49;border-radius:12px;text-decoration:none;color:#102b49}
  .mgi-card>svg{width:30px;height:34px;flex:none}
- .mgi-card>div{align-self:stretch}
- .mgi-card h2{font:italic 700 1.05em/1.2 Georgia,serif;margin:0 0 4px;color:#102b49}
- .mgi-card p{font:400 .86em/1.3 Georgia,serif;margin:0;color:#000;overflow-wrap:normal;hyphens:auto}
+ .mgi-card>div{display:contents}
+ .mgi-card h2{font:italic 700 1.05em/1.2 Georgia,serif;margin:0;color:#102b49}
+ .mgi-card p{grid-column:1/-1;align-self:start;font:400 .86em/1.3 Georgia,serif;margin:0;color:#000;overflow-wrap:normal;hyphens:auto}
  .mgi-support>svg{color:#ba1726}.mgi-connect>svg,.mgi-contribute>svg,.mgi-participate>svg{color:#102b49}
  .mobile-involvement .mobile-home-landscape{display:block;width:100%;height:auto}.mobile-involvement .mobile-home-footer{font-size:1rem;line-height:normal}
  .mgi-application-dialog{width:94%;max-width:560px;max-height:90dvh;padding:14px;background:#fff8ed;border:1px solid #102b49;border-radius:12px;color:#102b49;overflow:auto}
