@@ -69,3 +69,18 @@
  .site-header .home-language-control select{appearance:none;-webkit-appearance:none;display:block;min-height:0;max-width:none;width:auto;padding:0;margin:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;line-height:inherit;cursor:pointer}
  .site-header .home-language-control select:focus-visible{outline:1px solid #102b49;outline-offset:2px}
 }
+
+@media(max-width:47.999rem){
+ .mobile-home-hero #mobile-home-title{padding-top:1.2vw;padding-bottom:1.4vw;line-height:1.05;text-align:center}
+ .mobile-home-hero #mobile-home-title .mobile-hero-headline-first{font-size:1.04em}
+ .mobile-home-hero #mobile-home-title .mobile-hero-headline-second{font-size:.94em}
+}
+
+@media(max-width:47.999rem){
+ .mobile-home-scene{min-height:66.1035vw;min-height:66.1035cqw}
+ .mobile-home-scene-art{top:-2vw;top:-2cqw;bottom:auto;height:68.1035vw;height:68.1035cqw}
+ .mobile-home-scene .mobile-home-donate{top:56.513vw;top:56.513cqw}
+}
+@media(max-width:47.999rem){
+ .mobile-home-scene-art{clip-path:inset(2vw 0 0);clip-path:inset(2cqw 0 0)}
+}
