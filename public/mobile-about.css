@@ -6,11 +6,13 @@
  .mobile-about *{box-sizing:border-box;min-width:0}
  .mobile-about>.mobile-home-wave{display:block;width:100%;height:3.575vw;margin:0}
  .mobile-about .ma-intro,.mobile-about .ma-team{margin:0 3.7vw;padding:4px 0}
+ .mobile-about .ma-intro{position:relative;isolation:isolate;background:#e8edf2}
+ .mobile-about .ma-intro::before{content:'';position:absolute;inset:0 -3.7vw;background:#e8edf2;z-index:-1}
  .mobile-about .ma-lined{display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;color:#102b49;font:italic 700 1.4em/1.2 Georgia,serif;margin:2px 0 8px}
  .mobile-about .ma-lined::before,.mobile-about .ma-lined::after{content:'';height:1px;width:38px;background:#d7b56d;flex:none}
  .mobile-about .ma-intro p,.mobile-about .ma-biography p{width:100%;max-width:none;margin:0 0 6px;padding-inline:0;font:400 clamp(14px,3.76vw,16.25px)/1.4 Georgia,serif;color:#000;text-indent:16px;text-align:justify;text-align-last:left;text-justify:inter-word;text-wrap:pretty;word-spacing:normal;overflow-wrap:normal;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:7 3 3;-webkit-hyphenate-limit-before:3;-webkit-hyphenate-limit-after:3;-webkit-hyphenate-limit-lines:2}
  .mobile-about .ma-intro p:last-child,.mobile-about .ma-biography p:last-of-type{margin-bottom:0}
- .mobile-about .ma-profile,.mobile-about .ma-questions{border:1px solid #102b49;border-radius:12px;background:#fff8ed;margin:0 0 7px;overflow:hidden}
+ .mobile-about .ma-profile,.mobile-about .ma-questions{border:1px solid #102b49;border-radius:12px;background:#e8edf2;margin:0 0 7px;overflow:hidden}
  .mobile-about summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:9px 10px;color:#102b49;min-height:64px}
  .mobile-about summary::-webkit-details-marker{display:none}
  .mobile-about .ma-profile img{width:51px;height:61px;object-fit:contain;border-radius:5px;flex:none}
@@ -26,7 +28,7 @@
  .mobile-about .ma-questions>summary>svg{width:24px;height:24px;flex:none}
  .mobile-about .ma-questions>summary>span:not(.ma-chevron){border-left:1px solid #d7b56d;padding:5px 0 5px 11px;flex:1;font:700 1.08em/1.3 Georgia,serif}
  .mobile-about .ma-question-form{margin:0 10px;padding:0 0 11px;border-top:1px solid #d7b56d}
- .mobile-about .ma-question-form .mc-box{margin:0;padding:10px 0 0;border:0;border-radius:0;background:#fff8ed}
+ .mobile-about .ma-question-form .mc-box{margin:0;padding:10px 0 0;border:0;border-radius:0;background:#e8edf2}
  .mobile-about .ma-support{display:flex;justify-content:center;padding:4px 3.7vw 10px}
  .mobile-about .ma-support a{display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 14px;border:1px solid #ffd76a;border-radius:20px;background:#b91c2c;color:#ffd76a;font:700 1.04em/1.1 Georgia,serif;text-decoration:none}
  .mobile-about .ma-support svg{width:20px;height:20px;flex:none}
