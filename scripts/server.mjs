@@ -141,6 +141,8 @@ const routes = new Map([
   ['/56EA6270-EEBB-4E87-A031-4D6FCC6D8A22.png', ['../public/56EA6270-EEBB-4E87-A031-4D6FCC6D8A22.png', 'image/png']],
   ['/Get%20involved%202.png', ['../public/Get involved 2.png', 'image/png']],
   ['/Get%20involve%20Hero%20PNG.PNG', ['../public/Get involve Hero PNG.PNG', 'image/png']],
+  ['/mobile-get-involved.css', ['../public/mobile-get-involved.css', 'text/css; charset=utf-8']],
+  ['/mobile-get-involved.js', ['../public/mobile-get-involved.js', 'text/javascript; charset=utf-8']],
   ['/get-involved-hero.css', ['../public/get-involved-hero.css', 'text/css; charset=utf-8']],
   ['/get-involved-expansion.js', ['../public/get-involved-expansion.js', 'text/javascript; charset=utf-8']],
   ['/application.js', ['../public/application.js', 'text/javascript; charset=utf-8']],
