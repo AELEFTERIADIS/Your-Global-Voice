@@ -59,3 +59,13 @@
  .mobile-home a:focus-visible,.mobile-home select:focus-visible{outline:2px solid #102b49;outline-offset:3px}.mobile-home-footer a:focus-visible{outline-color:#e9c873}
  .mobile-home-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 }
+
+@media(max-width:47.999rem){
+ body.mobile-home-page .site-header .header-language.home-language-control{cursor:pointer;height:15.5px;min-height:15.5px;font-size:2.2vw;border:1px solid #d7b56d;border-radius:4px;background:#102b49;color:#fff;gap:1vw;padding:0 1.2vw}
+ .site-header .home-language-control>svg{color:#fff}
+ body.mobile-home-page .site-header .home-language-control>svg{width:2.85vw;height:2.85vw}
+ body.mobile-home-page .site-header .home-language-control .header-language-arrow{width:2.1vw;height:2.1vw}
+ .site-header .header-language.home-language-control::before{pointer-events:none}
+ .site-header .home-language-control select{appearance:none;-webkit-appearance:none;display:block;min-height:0;max-width:none;width:auto;padding:0;margin:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;line-height:inherit;cursor:pointer}
+ .site-header .home-language-control select:focus-visible{outline:1px solid #102b49;outline-offset:2px}
+}
