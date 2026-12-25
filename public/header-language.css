@@ -43,3 +43,35 @@
  body .site-header .has-centered-mobile-brand .desktop-brand-caption{font-size:2.5025vw;line-height:3.185vw;color:#061A30}
  .site-header .header-language{transform:translateX(-50%) scale(1.05);transform-origin:top center}
 }
+
+@media(max-width:47.999rem){
+ body.has-shared-mobile-header .site-header{background:#fff8ed;border:0;color:#061440}
+ body.has-shared-mobile-header .header-inner{position:relative;display:flex;flex-wrap:nowrap;align-items:center;gap:1.5vw;width:100%;padding:2vw 3vw 0;min-height:25vw}
+ body.has-shared-mobile-header .desktop-header-column{display:none}
+ body.has-shared-mobile-header .header-brand{display:flex;align-items:center;gap:1.4vw;flex:1;min-width:0}
+ body.has-shared-mobile-header .header-logo{width:23vw;height:auto;object-fit:contain;flex:none;clip-path:ellipse(49.3% 48.2% at 49.76% 49.12%);transform:none}
+ body.has-shared-mobile-header .wordmark{display:block;flex:1;box-sizing:border-box;min-width:0;min-height:0;padding:3vw 2vw;border-inline:1px solid #c59438;text-align:center;color:#061440;font:700 4.4135vw/1.1 Georgia,serif;text-transform:uppercase}
+ body.has-shared-mobile-header .wordmark .desktop-brand-name{display:block;font:inherit;letter-spacing:0;margin:0;text-transform:uppercase;white-space:nowrap}
+ body.has-shared-mobile-header .wordmark .desktop-brand-caption{display:flex;align-items:center;justify-content:center;gap:1.092vw;font:400 2.275vw/1.4 Georgia,serif;letter-spacing:0;margin-top:.91vw;white-space:nowrap}
+ body.has-shared-mobile-header .wordmark .desktop-brand-caption::before,body.has-shared-mobile-header .wordmark .desktop-brand-caption::after{content:"";height:1px;width:2.457vw;flex:none;background:#d7b56d}
+ body.has-shared-mobile-header .mobile-menu{position:static;width:auto;border:0;flex:none}
+ body.has-shared-mobile-header .mobile-menu summary{position:relative;top:-2.0475vw;font-size:0;width:7vw;min-height:44px;justify-content:center;color:#061440}
+ body.has-shared-mobile-header .mobile-menu summary>span{display:none}
+ body.has-shared-mobile-header .mobile-menu summary::after{content:'';width:6vw;height:4.8vw;background:linear-gradient(#061440 0 18%,transparent 18% 41%,#061440 41% 59%,transparent 59% 82%,#061440 82%);border-radius:1px}
+ body.has-shared-mobile-header .header-inner.has-balanced-mobile-dividers .wordmark{border-inline-color:transparent}
+ body.has-shared-mobile-header .header-inner.has-balanced-mobile-dividers::before,body.has-shared-mobile-header .header-inner.has-balanced-mobile-dividers::after{content:'';position:absolute;top:var(--mobile-divider-top);height:var(--mobile-divider-height);width:1px;background:#c59438;pointer-events:none;transform:translateX(-50%)}
+ body.has-shared-mobile-header .header-inner.has-balanced-mobile-dividers::before{left:var(--mobile-divider-left)}
+ body.has-shared-mobile-header .header-inner.has-balanced-mobile-dividers::after{left:var(--mobile-divider-right)}
+ body.has-shared-mobile-header .mobile-menu nav{position:absolute;top:100%;left:12px;right:12px;z-index:8;padding:18px;background:#fff8ed;border:1px solid #d7b56d;border-radius:12px;box-shadow:0 4px 12px #102b4922}
+ body.has-shared-mobile-header .site-header nav a{color:#102b49}
+}
+
+@media(max-width:47.999rem){
+ body.has-shared-mobile-header .site-header .header-language.home-language-control{cursor:pointer;height:15.5px;min-height:15.5px;font-size:2.2vw;border:1px solid #d7b56d;border-radius:4px;background:#102b49;color:#fff;gap:1vw;padding:0 1.2vw}
+ body.has-shared-mobile-header .site-header .home-language-control>svg{width:2.85vw;height:2.85vw;color:#fff}
+ body.has-shared-mobile-header .site-header .home-language-control .header-language-arrow{width:2.1vw;height:2.1vw}
+ .site-header .header-language.home-language-control::before{pointer-events:none}
+ .site-header .home-language-control select{appearance:none;-webkit-appearance:none;display:block;min-height:0;max-width:none;width:auto;padding:0;margin:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;line-height:inherit;cursor:pointer}
+ body.has-shared-mobile-header .site-header .desktop-brand-caption{font-size:2.5025vw;line-height:3.185vw;color:#061A30}
+ .site-header .home-language-control select:focus-visible{outline:1px solid #d7b56d;outline-offset:2px}
+}

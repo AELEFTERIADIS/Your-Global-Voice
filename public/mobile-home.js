@@ -1,8 +1,6 @@
 (() => {
  const select=document.querySelector('#mobile-home-language');
  if(!select)return;
- const measure=document.createElement('canvas').getContext('2d');
- const fitSelector=()=>{if(!matchMedia('(max-width:47.999rem)').matches)return;measure.font=getComputedStyle(select).font;select.style.width=Math.ceil(measure.measureText(select.selectedOptions[0].textContent).width+2)+'px';};
  const causes=document.querySelector('.mobile-home-causes');
  if(causes){
   const phone=matchMedia('(max-width:47.999rem)');
@@ -39,22 +37,4 @@
   for(const title of causes.querySelectorAll('.mobile-home-cause > span'))observer.observe(title,{subtree:true,characterData:true,childList:true});
   schedule();
  }
- const mountHeaderLanguage=()=>{
-  if(!matchMedia('(max-width:47.999rem)').matches)return;
-  const header=document.querySelector('.site-header .header-language');if(!header)return;
-  const control=document.createElement('label');control.className=header.className+' home-language-control';control.htmlFor=select.id;
-  const icons=[...header.querySelectorAll('svg')];control.append(icons[0],select,icons[1]);
-  select.setAttribute('aria-label','Website language');
-  header.replaceWith(control);document.querySelector('.mobile-home-language')?.remove();
-  fitSelector();
- };
- if(document.readyState!=='complete')document.addEventListener('DOMContentLoaded',mountHeaderLanguage,{once:true});else mountHeaderLanguage();
- fitSelector();document.fonts.ready.then(fitSelector);window.addEventListener('resize',fitSelector);
- select.addEventListener('change',()=>{
-  fitSelector();
-  if(!matchMedia('(max-width:47.999rem)').matches||select.value==='en')return;
-  const url=new URL('https://translate.google.com/translate');
-  url.search=new URLSearchParams({sl:'en',tl:select.value,u:'https://ygvoice.org/'}).toString();
-  window.location.assign(url.href);
- });
 })();
