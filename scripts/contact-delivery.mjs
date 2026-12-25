@@ -27,7 +27,13 @@ export function validateInquiry(data) {
   if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 120 || /[\r\n\x00-\x1f\x7f]/.test(data.name)) return 'Please enter a valid full name.';
   if (typeof data.email !== 'string' || data.email.length > 254 || !/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(data.email)) return 'Please enter a valid email address.';
   if (!categories.includes(data.subject)) return 'Please choose an inquiry category.';
-  if (typeof data.message !== 'string' || data.message.trim().length < 10 || data.message.length > 5000 || data.message.includes('\0')) return 'Please enter a message between 10 and 5,000 characters.';
+  const mobileApplication=['Contribute','Participate'].includes(data.mobileApplicationType);
+  if (mobileApplication) {
+    if (data.subject!=='Volunteering Opportunities' || typeof data.message!=='string' || data.message.length>24000 || data.message.includes('\0') || !data.message.startsWith(data.mobileApplicationType+' Application\n\n') || !data.message.includes('\n\nDescription:\n')) return 'Please provide a valid application.';
+    const description=data.message.slice(data.message.indexOf('\n\nDescription:\n')+15);
+    let words;try{words=[...new Intl.Segmenter(typeof data.applicationLanguage==='string'?data.applicationLanguage:'en',{granularity:'word'}).segment(description)].filter(x=>x.isWordLike).length;}catch{words=(description.trim().match(/\S+/gu)||[]).length;}
+    if(words>1000)return 'Please use no more than 1,000 words.';
+  } else if (typeof data.message !== 'string' || data.message.trim().length < 10 || data.message.length > 5000 || data.message.includes('\0')) return 'Please enter a message between 10 and 5,000 characters.';
   if (data.consent !== 'yes') return 'Please agree to the use of your information to respond.';
   return null;
 }

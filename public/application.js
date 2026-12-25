@@ -266,6 +266,7 @@ const applicationMessage = applicationForm.querySelector('#application-message')
 const messageCounter = applicationForm.querySelector('#application-message-count');
 const messageMinimumHeight = applicationMessage.getBoundingClientRect().height;
 function updateApplicationMessage() {
+  if (applicationForm.dataset.mobileWordLimit === '1000') return;
   if (applicationMessage.value.length > 1000) applicationMessage.value = applicationMessage.value.slice(0, 1000);
   messageCounter.textContent = applicationMessage.value.length.toLocaleString('en') + ' / 1,000 characters';
   applicationMessage.style.height = 'auto';

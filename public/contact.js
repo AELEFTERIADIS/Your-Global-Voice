@@ -59,7 +59,12 @@ async function prepare(enableSubmit = true) {
 function submissionData() {
   const fields = new FormData(form);
   const data = Object.fromEntries(fields);
-  if (form.hasAttribute?.('data-application')) {
+  if (form.hasAttribute?.('data-application') && ['Contribute','Participate'].includes(fields.get('mobileApplicationType'))) {
+    const kind=fields.get('mobileApplicationType');
+    data.subject='Volunteering Opportunities';
+    data.message=[kind+' Application','Phone Number: '+(fields.get('phone')?((fields.get('dialCode')||'')+' '+fields.get('phone')).trim():'Not provided'),'Country: '+(fields.get('location')==='Other'?fields.get('locationOther'):fields.get('location')||'Not provided'),'Area of Interest: '+(fields.getAll('areasOfInterest').join(', ')||'Not selected'),'Description:\n'+(fields.get('message')||'')].join('\n\n');
+    data.applicationLanguage=document.documentElement.lang||'en';
+  } else if (form.hasAttribute?.('data-application')) {
     data.subject = 'Volunteering Opportunities';
     data.message = [
       'Get Involved Application',
