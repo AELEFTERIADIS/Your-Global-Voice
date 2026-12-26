@@ -170,8 +170,8 @@ test('every generated page link resolves to an existing sibling file', async () 
       await access(target);
     }
     const anchoredLinks = [...html.matchAll(/href="donate.html#donation-payment"/g)];
-    assert.equal(anchoredLinks.length, name === 'index' ? 4 : name === 'mission' ? 3 : name === 'get-involved' ? 4 : ['purposes','get-involved','about'].includes(name) ? 2 : ['about', 'mission', 'get-involved', 'projects', 'purposes'].includes(name) ? 1 : 0);
-    if (name === 'get-involved') assert.match(html, /href="donate.html#donation-payment">Give Hope/);
+    assert.equal(anchoredLinks.length, name === 'index' ? 4 : name === 'mission' ? 3 : name === 'get-involved' ? 3 : ['purposes','get-involved','about'].includes(name) ? 2 : ['about', 'mission', 'get-involved', 'projects', 'purposes'].includes(name) ? 1 : 0);
+    if (name === 'get-involved') { assert.match(html, /href="donate.html#donation-payment">Give Hope/); assert.ok(html.includes('href="donate.html?designation=general-support#donation-payment"')); }
     if (name === 'get-involved') { assert.match(html, /Explore More/); assert.match(html, /id="application"/); }
     if (name === 'mission') assert.match(html, /class="mission-box mission-invitation mission-support"[\s\S]*?href="donate.html#donation-payment">Donate Now/);
     for (const destination of files) {
