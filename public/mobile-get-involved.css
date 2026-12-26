@@ -89,3 +89,20 @@
  .mgi-block-title{border-inline-start:1px solid #d7b56d;padding-inline-start:9px;flex:1;font:700 1.05em/1.3 Georgia,serif;color:#102b49}
  .mgi-volunteer-panel .mgi-volunteer-block>fieldset{border-top:1px solid #d7b56d}
 }
+@media(max-width:47.999rem){
+ .mgi-volunteer-panel .mc-box{background:#fff8ed}
+ .mgi-volunteer-panel .mgi-popup-intro{font-weight:600;color:#202020}
+ .mgi-volunteer-panel input:not([type=checkbox]),.mgi-volunteer-panel select{height:36px;min-height:36px;border-radius:6px;color:#292929}
+ .mgi-volunteer-panel input::placeholder,.mgi-volunteer-panel textarea::placeholder{color:#292929;opacity:1}
+ .mgi-volunteer-panel textarea{color:#292929}
+ .mgi-volunteer-panel .mgi-volunteer-block{border-radius:6px}
+ .mgi-volunteer-panel .mgi-volunteer-block>summary{height:auto;min-height:34px;padding:5px 8px}
+ .mgi-volunteer-panel .mgi-volunteer-block:not([open])>summary{height:34px}
+ .mgi-volunteer-panel .mgi-block-title{font:400 1em/1.2 Georgia,serif;padding-inline-start:9px}
+ .mgi-volunteer-panel .mgi-volunteer-block>summary>svg{width:15px;height:15px}
+ .mgi-volunteer-panel .mgi-no-message-icon>svg,.mgi-volunteer-panel .mgi-no-message-icon::after{display:none}
+ .mgi-volunteer-panel .mgi-no-message-icon textarea{padding-inline-start:8px}
+ .mgi-volunteer-panel .mc-consent{font-size:.756em;margin-bottom:7px}
+ .mgi-volunteer-panel .mc-actions button{padding:7px 12px;min-height:34px}
+ .mgi-volunteer-panel .mc-actions small{font-size:.76em}
+}
