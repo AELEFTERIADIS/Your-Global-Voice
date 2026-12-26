@@ -1,3 +1,4 @@
+import countries from '../content/countries.json' with {type:'json'};
 import { randomBytes } from 'node:crypto';
 
 export const categories = [
@@ -34,6 +35,11 @@ export function validateInquiry(data) {
     let words;try{words=[...new Intl.Segmenter(typeof data.applicationLanguage==='string'?data.applicationLanguage:'en',{granularity:'word'}).segment(description)].filter(x=>x.isWordLike).length;}catch{words=(description.trim().match(/\S+/gu)||[]).length;}
     if(words>1000)return 'Please use no more than 1,000 words.';
   } else if (typeof data.message !== 'string' || data.message.trim().length < 10 || data.message.length > 5000 || data.message.includes('\0')) return 'Please enter a message between 10 and 5,000 characters.';
+  if(mobileApplication&&data.applicationVariant==='Become a Volunteer'){
+    if(typeof data.location!=='string'||(!countries.includes(data.location)&&data.location!=='Other')||(data.location==='Other'&&(typeof data.locationOther!=='string'||!data.locationOther.trim()||data.locationOther.length>120)))return 'Please select a country.';
+    const causes=['Human Rights & Dignity','Humanitarian Assistance','Animal Welfare','Environmental Protection'];
+    if(!Array.isArray(data.volunteerCauses)||!data.volunteerCauses.length||data.volunteerCauses.length>4||data.volunteerCauses.some(value=>!causes.includes(value)))return 'Please select at least one area of interest.';
+  }
   if (data.consent !== 'yes') return 'Please agree to the use of your information to respond.';
   return null;
 }

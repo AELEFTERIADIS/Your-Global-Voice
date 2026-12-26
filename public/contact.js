@@ -64,6 +64,7 @@ function submissionData() {
     data.subject='Volunteering Opportunities';
     data.message=[kind+' Application',...(fields.get('applicationVariant')==='Become a Volunteer'?['Application: Become a Volunteer']:[]),'Phone Number: '+(fields.get('phone')?((fields.get('dialCode')||'')+' '+fields.get('phone')).trim():'Not provided'),'Country: '+(fields.get('location')==='Other'?fields.get('locationOther'):fields.get('location')||'Not provided'),...(fields.get('applicationVariant')==='Become a Volunteer'&&fields.get('usState')?['US State: '+fields.get('usState')]:[]),'Area of Interest: '+(fields.getAll('areasOfInterest').join(', ')||'Not selected'),'Description:\n'+(fields.get('message')||'')].join('\n\n');
     data.applicationLanguage=document.documentElement.lang||'en';
+    if(fields.get('applicationVariant')==='Become a Volunteer')data.volunteerCauses=fields.getAll('areasOfInterest').filter(value=>['Human Rights & Dignity','Humanitarian Assistance','Animal Welfare','Environmental Protection'].includes(value));
   } else if (form.hasAttribute?.('data-application')) {
     data.subject = 'Volunteering Opportunities';
     data.message = [

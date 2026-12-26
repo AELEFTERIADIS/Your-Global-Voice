@@ -75,3 +75,10 @@
  body.has-shared-mobile-header .site-header .desktop-brand-caption{font-size:2.5025vw;line-height:3.185vw;color:#061A30}
  .site-header .home-language-control select:focus-visible{outline:1px solid #d7b56d;outline-offset:2px}
 }
+
+/* Approved 15% enlargement of the shared phone language control only. */
+@media(max-width:47.999rem){
+ body.has-shared-mobile-header .site-header .header-language.home-language-control{height:17.825px;min-height:17.825px;font-size:2.53vw;gap:1.15vw;padding:0 1.38vw;border-radius:4.6px}
+ body.has-shared-mobile-header .site-header .home-language-control>svg{width:3.2775vw;height:3.2775vw}
+ body.has-shared-mobile-header .site-header .home-language-control .header-language-arrow{width:2.415vw;height:2.415vw}
+}
