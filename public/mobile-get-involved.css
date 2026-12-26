@@ -54,3 +54,38 @@
  .mgi-areas input{width:16px;height:16px;flex:none}
  .mgi-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+@media(max-width:47.999rem){
+ .mgi-application-dialog.mgi-volunteer-panel{inset:0;margin:auto;width:92.6vw;max-width:560px;height:fit-content;max-height:90dvh;max-height:calc(var(--mgi-viewport-height,100dvh) - 24px);padding:0;border-radius:3.4vw}
+ .mgi-volunteer-panel .mc-box{min-height:0;border-radius:3.4vw}
+ .mgi-application-dialog.mgi-volunteer-panel>button{position:absolute;inset-block-start:1px;inset-inline-end:2px}
+ .mgi-volunteer-panel .mgi-popup-heading{font-style:normal}
+ .mgi-volunteer-panel .mgi-popup-intro{text-align:center;text-wrap:balance;border-bottom:1px solid #d7b56d;padding-bottom:8px}
+ .mgi-volunteer-panel .mgi-popup-intro>span{display:block}
+ .mgi-volunteer-panel .application-country .country-control{position:relative}
+ .mgi-volunteer-panel .application-country .country-control input{padding-inline-start:39px;padding-inline-end:30px}
+ .mgi-volunteer-panel .country-toggle{width:28px;border:0;background:transparent;box-shadow:none;color:#102b49}
+ .mgi-volunteer-country-flag{position:absolute;inset-inline-start:7px;top:8px;z-index:1;font-size:15px;pointer-events:none}
+ .mgi-volunteer-panel .country-options{position:relative;max-height:180px;overflow:auto;border:1px solid #aeb7c0;border-radius:6px;background:#fff}
+ .mgi-volunteer-panel .country-options [role="option"]{padding:7px 8px}
+ .mgi-volunteer-panel .country-manual>label{position:static;clip-path:none;width:auto;height:auto}
+ .mgi-volunteer-panel .mgi-volunteer-group{margin:0;padding:7px 9px;border:0}
+ .mgi-volunteer-panel .mgi-volunteer-group+fieldset{border-top:1px solid #d7b56d}
+ .mgi-volunteer-panel .mgi-volunteer-group legend{float:left;width:100%;padding:3px 0 7px;font-weight:700;color:#102b49}
+ .mgi-volunteer-panel .mgi-volunteer-group label{clear:both;color:#102b49}
+ .mgi-areas-done{display:block;margin:6px 9px 8px auto;padding:6px 14px;border:1px solid #102b49;border-radius:6px;background:#102b49;color:#fff;font:700 1em/1.2 Georgia,serif}
+}
+@media(max-width:47.999rem){
+ .mgi-volunteer-panel .country-toggle{position:absolute;top:1px;right:1px;bottom:1px;height:calc(100% - 2px);min-height:0;padding:0;border:0;display:flex;align-items:center;justify-content:center}
+ .mgi-volunteer-country-flag svg{display:block;width:15px;height:15px;color:#102b49}
+}
+@media(max-width:47.999rem){
+ .mgi-volunteer-panel .mgi-popup-intro{text-wrap:wrap}
+ .mgi-volunteer-panel .mgi-icon-divider{position:relative}
+ .mgi-volunteer-panel .mgi-icon-divider::after{content:'';position:absolute;inset-inline-start:30px;top:8px;height:18px;width:1px;background:#d7b56d;pointer-events:none}
+ .mgi-volunteer-panel .mgi-icon-divider input,.mgi-volunteer-panel .mgi-icon-divider textarea{padding-inline-start:39px}
+ .mgi-volunteer-panel .mgi-volunteer-block{background:#e8edf2;border:1px solid #102b49;border-radius:10px}
+ .mgi-volunteer-panel .mgi-volunteer-block>summary{gap:9px;min-height:40px;padding:5px 9px;color:#102b49}
+ .mgi-volunteer-block>summary>svg{width:20px;height:20px;flex:none;color:#102b49}
+ .mgi-block-title{border-inline-start:1px solid #d7b56d;padding-inline-start:9px;flex:1;font:700 1.05em/1.3 Georgia,serif;color:#102b49}
+ .mgi-volunteer-panel .mgi-volunteer-block>fieldset{border-top:1px solid #d7b56d}
+}
