@@ -165,6 +165,7 @@ test('every generated page link resolves to an existing sibling file', async () 
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
       if (/^(#|mailto:|tel:|https:)/.test(href)) continue;
       assert.ok(!href.startsWith('/'), `${name}: root-relative link ${href}`);
+      if(href==='volunteer/'){await access(new URL('../public/volunteer/index.html',import.meta.url));continue;}
       const target = new URL(href, page);
       assert.equal(new URL('.', target).href, new URL('.', page).href);
       await access(target);

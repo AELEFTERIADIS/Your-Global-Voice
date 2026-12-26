@@ -1,0 +1,19 @@
+body.volunteer-page{background:#fff8ed}
+body.volunteer-page .get-involved-page-shell{width:100%;max-width:none;margin:0;padding:0;border:0;background:#fff8ed}
+body.volunteer-page #main.volunteer-independent{width:100%;max-width:none;margin:0;padding:8px 0 0}
+.volunteer-return{display:block;width:92.6%;max-width:680px;margin:0 auto 4px;color:#102b49;font:400 12px/1.4 Georgia,serif;text-decoration:none}
+body.volunteer-page .volunteer-page-form.mgi-application-dialog{position:static;inset:auto;width:92.6%;max-width:680px;height:auto;max-height:none;overflow:visible;margin:0 auto 16px;padding:0;border:0;border-radius:12px;box-shadow:none}
+.volunteer-page-form .mc-box{border-radius:12px}
+.volunteer-page-form .mgi-popup-heading{padding-inline-end:0}
+.volunteer-page-form .mgi-popup-intro{white-space:normal}
+.volunteer-mobile-footer{display:block;width:100%;height:auto}
+.volunteer-page .mobile-home-footer{font-size:1rem;line-height:normal}
+@media(min-width:48rem){.volunteer-mobile-footer{display:none}body.volunteer-page #main.volunteer-independent{padding-top:24px}}
+
+.volunteer-independent>.mobile-home-wave{display:block;width:100%;height:3.575vw;margin:0 0 4px}
+@media(min-width:48rem){.volunteer-independent>.mobile-home-wave{height:18px}}
+
+.volunteer-page-form #contact-message{height:110.4px;min-height:110.4px}
+
+.volunteer-return-arrow{display:inline-block;font-size:16px;font-weight:700;line-height:0;vertical-align:-1px;color:#102b49}
+.volunteer-return-label{text-decoration:underline;text-underline-offset:2px}

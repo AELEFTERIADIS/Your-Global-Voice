@@ -25,7 +25,7 @@ import { renderProjectsHero } from './projects-hero.mjs';
 import { renderProjectsOverview } from './projects-overview.mjs';
 import { renderApplication } from './application.mjs';
 import { missionImages } from './mission-images.mjs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { renderContact } from './contact.mjs';
 import { renderDonate } from './donate.mjs';
 const aboutWho = JSON.parse(await readFile(new URL('../content/about-who.json', import.meta.url), 'utf8'));
@@ -158,19 +158,19 @@ contactPageHtml=contactPageHtml.replace('src="contact-country.js"',`src="contact
 await writeFile(contactOutput,contactPageHtml.replace(/(<main id="main" tabindex="-1">)[\s\S]*?(<\/main>)/,(_,start,end)=>start+renderContactHero(renderContact(contact),contact)+renderMobileContact()+end));
 // Optical divider placement is isolated from the approved desktop header script.
 const dividerVersion=createHash('sha256').update(await readFile(new URL('../public/mobile-header-dividers.js',import.meta.url))).digest('hex').slice(0,16);
-for(const file of publishedPages){
+for(const file of publishedPages.filter(file=>file!=='volunteer.html')){
  const target=new URL('../public/'+file,import.meta.url);const html=await readFile(target,'utf8');
  await writeFile(target,html.replace('</head>',`<script src="mobile-header-dividers.js?v=${dividerVersion}" defer></script>\n</head>`));
 }
 // Shared phone-only wave rules load last; desktop/tablet rendering is excluded.
 const mobileWaveVersion=createHash('sha256').update(await readFile(new URL('../public/mobile-waves.css',import.meta.url))).digest('hex').slice(0,16);
-for(const file of [...publishedPages,'donation-thank-you.html']){
+for(const file of [...publishedPages.filter(file=>file!=='volunteer.html'),'donation-thank-you.html']){
  const target=new URL('../public/'+file,import.meta.url);
  const html=(await readFile(target,'utf8')).replace(/<link[^>]*href="mobile-waves\.css[^"]*"[^>]*>\s*/g,'');
  await writeFile(target,html.replace('</head>',`<link rel="stylesheet" href="mobile-waves.css?v=${mobileWaveVersion}" media="(max-width:47.999rem)">\n</head>`));
 }
 // Visual-only phone header language control; desktop markup stays unchanged.
-for(const file of publishedPages){
+for(const file of publishedPages.filter(file=>file!=='volunteer.html')){
  const target=new URL('../public/'+file,import.meta.url);let html=await readFile(target,'utf8');
  for(const [asset,tag] of [['header-language.css','style'],['header-language.js','script']]){
   const version=createHash('sha256').update(await readFile(new URL('../public/'+asset,import.meta.url))).digest('hex').slice(0,16);
@@ -181,3 +181,19 @@ for(const file of publishedPages){
 console.log(`Built all ${outputPages.length} pages from shared layout and official purposes.`);
 
 {let html=await readFile(new URL('../public/get-involved.html',import.meta.url),'utf8'),tags='';for(const asset of ['mobile-home.css','mobile-contact.css','mobile-get-involved.css','mobile-get-involved.js']){const v=createHash('sha256').update(await readFile(new URL('../public/'+asset,import.meta.url))).digest('hex').slice(0,16);tags+=asset.endsWith('.css')?`<link rel="stylesheet" href="${asset}?v=${v}" media="(max-width:47.999rem)">`:`<script src="${asset}?v=${v}" defer></script>`;}html=html.replace('</head>',tags+'\n</head>');await writeFile(new URL('../public/get-involved.html',import.meta.url),html);}
+
+{
+ const contactCSS=(await readFile(new URL('../public/mobile-contact.css',import.meta.url),'utf8')).replace('@media(max-width:47.999rem){','@media(min-width:0px){');
+ const popupCSS=(await readFile(new URL('../public/mobile-get-involved.css',import.meta.url),'utf8')).split('\n@media(max-width:47.999rem){').slice(1).join('\n@media(min-width:0px){');
+ const sharedPopup=popupCSS?'@media(min-width:0px){'+popupCSS:'';
+ const pageCSS=await readFile(new URL('../scripts/volunteer-page.css',import.meta.url),'utf8');
+ await writeFile(new URL('../public/volunteer.css',import.meta.url),contactCSS+'\n'+sharedPopup+'\n'+pageCSS);
+ let html=await readFile(new URL('../public/get-involved.html',import.meta.url),'utf8');
+ html=html.replace('<body>','<body class="volunteer-page" data-volunteer-page>').replace('<title>Get Involved | Your Global Voice, Inc.</title>','<title>Become a Volunteer | Your Global Voice, Inc.</title>');
+ html=html.replace(/<main id="main"[^>]*>[\s\S]*?<\/main>/,'<main id="main" tabindex="-1">'+renderApplication()+renderMobileGetInvolved()+'</main>');
+ const version=createHash('sha256').update(await readFile(new URL('../public/volunteer.css',import.meta.url))).digest('hex').slice(0,16);
+ html=html.replace('</head>',`<link rel="stylesheet" href="volunteer.css?v=${version}">\n</head>`);
+ await writeFile(new URL('../public/volunteer.html',import.meta.url),html);
+ await mkdir(new URL('../public/volunteer/',import.meta.url),{recursive:true});
+ await writeFile(new URL('../public/volunteer/index.html',import.meta.url),html.replace(/\b(href|src|action)="([^"#:/][^"]*)"/g,(all,attr,value)=>attr+'="../'+value+'"'));
+}

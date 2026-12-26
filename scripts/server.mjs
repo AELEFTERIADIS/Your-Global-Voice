@@ -142,6 +142,7 @@ const routes = new Map([
   ['/Get%20involved%202.png', ['../public/Get involved 2.png', 'image/png']],
   ['/Get%20involve%20Hero%20PNG.PNG', ['../public/Get involve Hero PNG.PNG', 'image/png']],
   ['/mobile-get-involved-scenery-extension.png', ['../public/mobile-get-involved-scenery-extension.png', 'image/png']],
+  ['/volunteer.css', ['../public/volunteer.css', 'text/css; charset=utf-8']],
   ['/mobile-get-involved.css', ['../public/mobile-get-involved.css', 'text/css; charset=utf-8']],
   ['/mobile-get-involved.js', ['../public/mobile-get-involved.js', 'text/javascript; charset=utf-8']],
   ['/get-involved-hero.css', ['../public/get-involved-hero.css', 'text/css; charset=utf-8']],
@@ -163,7 +164,7 @@ const routes = new Map([
   ...missionImages.map(image => [`/${image.src}`, [`../public/${image.src}`, 'image/png']]),
   ['/', ['../public/index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['../public/index.html', 'text/html; charset=utf-8']],
-  ...['about', 'mission', 'purposes', 'projects', 'get-involved', 'donate', 'contact'].flatMap((page) => [
+  ...['volunteer','about', 'mission', 'purposes', 'projects', 'get-involved', 'donate', 'contact'].flatMap((page) => [
     [`/${page}`, [`../public/${page}.html`, 'text/html; charset=utf-8']],
     [`/${page}/`, [`../public/${page}.html`, 'text/html; charset=utf-8']],
     [`/${page}.html`, [`../public/${page}.html`, 'text/html; charset=utf-8']],
@@ -195,7 +196,7 @@ const routes = new Map([
 export function createPreviewServer(contactOptions) {
   const handleContact = createContactHandler(contactOptions);
   return createServer(async (request, response) => {
-    const contactRoute = /^\/(?:contact|get-involved|animal-welfare|environmental-protection)(?:\.html|\/)?(?:\?|$)/.test(request.url);
+    const contactRoute = /^\/(?:volunteer|contact|get-involved|animal-welfare|environmental-protection)(?:\.html|\/)?(?:\?|$)/.test(request.url);
     response.setHeader('Content-Security-Policy', `default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; ${contactRoute ? "script-src 'self'; connect-src 'self'; form-action 'self'" : "script-src 'self'; form-action 'none'"}; frame-ancestors 'none'`);
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('X-Frame-Options', 'DENY');

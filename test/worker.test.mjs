@@ -94,8 +94,9 @@ test('Pages workflow connects the confirmed production Worker and isolates its p
     const donate=await readFile(join(temp,'pages/donate.html'),'utf8');
     assert.ok(donate.includes(`connect-src 'self' ${origin}`));
     assert.ok(donate.includes(`name="ygv-donation-api" data-mode="live" content="${origin}/api/donations"`));
+    const volunteer=await readFile(join(temp,'pages/volunteer.html'),'utf8');assert.ok(volunteer.includes(`connect-src 'self' ${origin}`));assert.ok(volunteer.includes(`name="ygv-contact-api" content="${origin}"`));
     const { pagesFiles } = await import('../scripts/prepare-pages.mjs');
-    for (const file of pagesFiles.filter(file => !['donation-thank-you.html','donate.html','contact.html', 'get-involved.html', 'projects.html', 'animal-welfare.html','environmental-protection.html'].includes(file))) {
+    for (const file of pagesFiles.filter(file => !['volunteer.html','donation-thank-you.html','donate.html','contact.html', 'get-involved.html', 'projects.html', 'animal-welfare.html','environmental-protection.html'].includes(file))) {
       assert.ok(!(await readFile(join(temp, 'pages', file), 'utf8')).includes(origin));
     }
   } finally { await rm(temp, { recursive: true, force: true }); }

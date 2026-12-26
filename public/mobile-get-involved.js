@@ -1,7 +1,8 @@
 (()=>{
- const mobile=matchMedia('(max-width:47.999rem)');mobile.addEventListener?.('change',()=>location.reload());if(!mobile.matches)return;
+ const standalone=document.body.hasAttribute('data-volunteer-page'),siteRoot=new URL('.',document.currentScript.src);
+ const mobile=matchMedia('(max-width:47.999rem)');mobile.addEventListener?.('change',()=>location.reload());if(!mobile.matches&&!standalone)return;
  const template=document.querySelector('#mobile-get-involved-content'),main=document.querySelector('#main'),application=document.querySelector('.involvement-application');if(!template||!application)return;
- const dialog=document.createElement('dialog');dialog.className='mgi-application-dialog';dialog.id='mobile-involvement-application';dialog.setAttribute('aria-labelledby','application-heading');
+ const dialog=document.createElement(standalone?'div':'dialog');dialog.className='mgi-application-dialog';dialog.id='mobile-involvement-application';dialog.setAttribute('aria-labelledby','application-heading');
  const close=document.createElement('button');close.type='button';close.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';close.setAttribute('aria-label','Close application');close.addEventListener('click',()=>dialog.close());dialog.append(close,application);document.body.append(dialog);
  const contactDesign=document.querySelector('#mobile-application-contact-design');main.replaceChildren(template.content.cloneNode(true));document.body.classList.add('mobile-involvement-page');
  const form=application.querySelector('form'),status=application.querySelector('#contact-status'),result=application.querySelector('#contact-result');
@@ -54,4 +55,12 @@
  document.addEventListener('keydown',()=>{close.removeAttribute('data-pointer-focus');for(const node of root.querySelectorAll('[data-pointer-focus]'))node.removeAttribute('data-pointer-focus');},true);
  const updateLanguage=()=>{let saved='en';try{saved=localStorage.getItem('ygv-language')||'en';}catch{}const doc=document.documentElement.lang||'en',lang=doc==='en'&&saved!=='en'?saved:doc;dialog.lang=root.lang=lang;dialog.dir=root.dir=/^(ar|he|fa|ur)(-|$)/.test(lang)?'rtl':'ltr';};
  updateLanguage();new MutationObserver(updateLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ if(standalone){
+  configureApplication('volunteer');close.remove();dialog.id='volunteer-application';dialog.classList.add('volunteer-page-form');dialog.setAttribute('role','region');
+  const back=document.createElement('a');back.href=new URL('get-involved.html',siteRoot).href;back.className='volunteer-return';back.innerHTML='<span class="volunteer-return-arrow" aria-hidden="true">←</span> <span class="volunteer-return-label">Return to Get Involved</span>';
+  const wave=root.querySelector('.mobile-home-wave'),landscape=root.querySelector('.mobile-home-landscape'),footer=root.querySelector('.mobile-home-footer');landscape?.classList.add('volunteer-mobile-footer');footer?.classList.add('volunteer-mobile-footer');
+  main.classList.add('volunteer-independent');main.replaceChildren(...[wave,back,dialog,landscape,footer].filter(Boolean));
+  document.fonts.ready.then(fitVolunteerIntro);requestAnimationFrame(fitVolunteerIntro);
+ }
+
 })();
