@@ -31,7 +31,9 @@
  .mgi-application-dialog{width:92.6vw;max-width:560px;max-height:90dvh;padding:0;border:0;background:#fdfdfc;border-radius:3.4vw;overflow:auto;color:#303030}
  .mgi-application-dialog::backdrop{background:#102b4970}
  .mgi-application-dialog .mc-box{margin:0}
- .mgi-application-dialog>button{position:absolute;inset-block-start:1px;inset-inline-end:2px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:12px;border:0;background:transparent;color:#102b49}
+ .mgi-application-dialog>button{position:absolute;inset-block-start:1px;inset-inline-end:2px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:12px;border:0;background:transparent;color:#102b49;-webkit-appearance:none;appearance:none;box-shadow:none;outline:none;-webkit-tap-highlight-color:transparent}
+ .mgi-application-dialog>button:focus-visible:not([data-pointer-focus]){outline:2px solid #102b49;outline-offset:-5px;border-radius:50%}
+ .mgi-application-dialog>button[data-pointer-focus]:focus{outline:none}
  .mgi-application-dialog>button svg{width:20px;height:20px}
  .mgi-application-dialog .mgi-popup-heading{padding-inline-end:26px;font-style:italic}
  .mgi-application-dialog .mgi-popup-heading>span:first-child{display:flex}
