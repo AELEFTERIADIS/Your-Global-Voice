@@ -59,7 +59,13 @@ async function prepare(enableSubmit = true) {
 function submissionData() {
   const fields = new FormData(form);
   const data = Object.fromEntries(fields);
-  if (form.hasAttribute?.('data-application') && ['Contribute','Participate'].includes(fields.get('mobileApplicationType'))) {
+  if (form.hasAttribute?.('data-application') && fields.get('applicationVariant')==='Sponsor a Project') {
+    data.subject='Sponsorship Opportunities';
+    data.sponsorshipAreas=fields.getAll('sponsorshipAreas');
+    data.sponsorshipTypes=fields.getAll('sponsorshipTypes');
+    data.applicationLanguage=document.documentElement.lang||'en';
+    data.message=['Sponsor a Project Inquiry','Sponsoring as: '+(fields.get('sponsoringAs')||''),'Organization / Group: '+(fields.get('organization')||'Not provided'),'Position or title: '+(fields.get('position')||'Not provided'),'Phone Number: '+(fields.get('phone')?((fields.get('dialCode')||'')+' '+fields.get('phone')).trim():'Not provided'),'Country: '+(fields.get('location')==='Other'?fields.get('locationOther'):fields.get('location')||''),...(fields.get('usState')?['US State: '+fields.get('usState')]:[]),'Areas of interest: '+(data.sponsorshipAreas.join(', ')||'Not selected'),'Type of sponsorship: '+(data.sponsorshipTypes.join(', ')||'Not selected'),'Preferred project: '+(fields.get('preferredProject')||'Not provided'),'Additional information:\n'+(fields.get('message')||'')].join('\n\n');
+  } else if (form.hasAttribute?.('data-application') && ['Contribute','Participate'].includes(fields.get('mobileApplicationType'))) {
     const kind=fields.get('mobileApplicationType');
     data.subject='Volunteering Opportunities';
     data.message=[kind+' Application',...(fields.get('applicationVariant')==='Become a Volunteer'?['Application: Become a Volunteer']:[]),'Phone Number: '+(fields.get('phone')?((fields.get('dialCode')||'')+' '+fields.get('phone')).trim():'Not provided'),'Country: '+(fields.get('location')==='Other'?fields.get('locationOther'):fields.get('location')||'Not provided'),...(fields.get('applicationVariant')==='Become a Volunteer'&&fields.get('usState')?['US State: '+fields.get('usState')]:[]),'Area of Interest: '+(fields.getAll('areasOfInterest').join(', ')||'Not selected'),'Description:\n'+(fields.get('message')||'')].join('\n\n');
@@ -99,7 +105,9 @@ form.addEventListener('submit', async (event) => {
       throw new Error();
     }
     resultStatus.className = 'contact-success';
-    resultStatus.textContent = form.hasAttribute?.('data-application')
+    resultStatus.textContent = document.body?.hasAttribute('data-sponsorship-page')
+      ? 'Thank you for your interest in supporting our mission. Your sponsorship inquiry has been submitted successfully. We will review it and respond as soon as possible.'
+      : form.hasAttribute?.('data-application')
       ? 'Thank you for your interest in Your Global Voice. Your application has been submitted successfully. We will review it and respond as soon as possible.'
       : 'Thank you for contacting Your Global Voice. Your message has been sent successfully. We will respond as soon as possible.';
     form.reset(); token = null;

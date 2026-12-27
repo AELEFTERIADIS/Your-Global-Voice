@@ -1,3 +1,4 @@
+import {sponsorTypes,sponsorshipAreas,sponsorshipTypes} from '../public/sponsorship-options.js';
 import countries from '../content/countries.json' with {type:'json'};
 import { randomBytes } from 'node:crypto';
 
@@ -28,8 +29,20 @@ export function validateInquiry(data) {
   if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 120 || /[\r\n\x00-\x1f\x7f]/.test(data.name)) return 'Please enter a valid full name.';
   if (typeof data.email !== 'string' || data.email.length > 254 || !/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(data.email)) return 'Please enter a valid email address.';
   if (!categories.includes(data.subject)) return 'Please choose an inquiry category.';
-  const mobileApplication=['Contribute','Participate'].includes(data.mobileApplicationType);
-  if (mobileApplication) {
+  const sponsorship=data.applicationVariant==='Sponsor a Project';
+  const mobileApplication=!sponsorship&&['Contribute','Participate'].includes(data.mobileApplicationType);
+  if (sponsorship) {
+    if(data.subject!=='Sponsorship Opportunities'||!sponsorTypes.includes(data.sponsoringAs))return 'Please select who you are sponsoring as.';
+    if(data.sponsoringAs!=='Individual'&&data.sponsoringAs!=='Other'&&(typeof data.organization!=='string'||!data.organization.trim()))return 'Please enter your organization or group name.';
+    for(const key of ['organization','position'])if(data[key]!==undefined&&(typeof data[key]!=='string'||data[key].length>120||/[\r\n\x00-\x1f\x7f]/.test(data[key])))return 'Please check your organization details.';
+    if(typeof data.location!=='string'||(!countries.includes(data.location)&&data.location!=='Other')||(data.location==='Other'&&(typeof data.locationOther!=='string'||!data.locationOther.trim()||data.locationOther.length>120)))return 'Please select a country.';
+    if(['United States','United States of America'].includes(data.location)&&(typeof data.usState!=='string'||!data.usState.trim()||data.usState.length>80))return 'Please select a US state.';
+    for(const [key,allowed] of [['sponsorshipAreas',sponsorshipAreas],['sponsorshipTypes',sponsorshipTypes]])if(!Array.isArray(data[key])||data[key].length>allowed.length||new Set(data[key]).size!==data[key].length||data[key].some(x=>!allowed.includes(x)))return 'Please check your sponsorship interests.';
+    if(data.preferredProject!==undefined&&(typeof data.preferredProject!=='string'||data.preferredProject.length>200))return 'Please shorten your preferred project.';
+    if(typeof data.message!=='string'||data.message.length>24000||data.message.includes('\0')||!data.message.startsWith('Sponsor a Project Inquiry\n\n')||!data.message.includes('\n\nAdditional information:\n'))return 'Please provide a valid sponsorship inquiry.';
+    const description=data.message.split('\n\nAdditional information:\n').slice(1).join('\n\nAdditional information:\n');
+    let words;try{words=[...new Intl.Segmenter(typeof data.applicationLanguage==='string'?data.applicationLanguage:'en',{granularity:'word'}).segment(description)].filter(x=>x.isWordLike).length;}catch{words=(description.trim().match(/\S+/gu)||[]).length;}if(words>1000)return 'Please use no more than 1,000 words.';
+  } else if (mobileApplication) {
     if (data.subject!=='Volunteering Opportunities' || typeof data.message!=='string' || data.message.length>24000 || data.message.includes('\0') || !data.message.startsWith(data.mobileApplicationType+' Application\n\n') || !data.message.includes('\n\nDescription:\n')) return 'Please provide a valid application.';
     const description=data.message.slice(data.message.indexOf('\n\nDescription:\n')+15);
     let words;try{words=[...new Intl.Segmenter(typeof data.applicationLanguage==='string'?data.applicationLanguage:'en',{granularity:'word'}).segment(description)].filter(x=>x.isWordLike).length;}catch{words=(description.trim().match(/\S+/gu)||[]).length;}

@@ -197,3 +197,16 @@ console.log(`Built all ${outputPages.length} pages from shared layout and offici
  await mkdir(new URL('../public/volunteer/',import.meta.url),{recursive:true});
  await writeFile(new URL('../public/volunteer/index.html',import.meta.url),html.replace(/\b(href|src|action)="([^"#:/][^"]*)"/g,(all,attr,value)=>attr+'="../'+value+'"'));
 }
+
+// Sponsorship reuses the approved independent Volunteer fields and styling.
+{
+ let html=await readFile(new URL('../public/volunteer.html',import.meta.url),'utf8');
+ const version=createHash('sha256').update(await readFile(new URL('../public/sponsor-project.js',import.meta.url))).update(await readFile(new URL('../public/sponsor-project.css',import.meta.url))).digest('hex').slice(0,16);
+ html=html.replace('<title>Become a Volunteer | Your Global Voice, Inc.</title>','<title>Sponsor a Project | Your Global Voice, Inc.</title>').replace('<body class="volunteer-page" data-volunteer-page>','<body class="volunteer-page sponsor-project-page" data-volunteer-page data-sponsorship-page>');
+ const contactVersion=createHash('sha256').update(await readFile(new URL('../public/contact.js',import.meta.url))).digest('hex').slice(0,16);
+ html=html.replace('src="contact.js"',`src="contact.js?v=${contactVersion}"`);
+ html=html.replace('</head>',`<link rel="stylesheet" href="sponsor-project.css?v=${version}"><script type="module" src="sponsor-project.js?v=${version}"></script></head>`);
+ await writeFile(new URL('../public/sponsor-a-project.html',import.meta.url),html);
+ await mkdir(new URL('../public/sponsor-a-project/',import.meta.url),{recursive:true});
+ await writeFile(new URL('../public/sponsor-a-project/index.html',import.meta.url),html.replace(/\b(href|src|action)="([^"]*)"/g,(all,attr,value)=>/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(value)?all:attr+'="../'+value+'"'));
+}

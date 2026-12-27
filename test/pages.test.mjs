@@ -4,16 +4,16 @@ import { mkdtemp, readdir, readFile, access, rm, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { preparePages, pagesFiles, assets } from '../scripts/prepare-pages.mjs';
+import { preparePages, pagesFiles, standalonePages, assets } from '../scripts/prepare-pages.mjs';
 
 test('Pages artifact preserves all pages, excludes private files, and works under a project path', async (t) => {
   const temp = await mkdtemp(join(tmpdir(), 'ygv-pages-test-'));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const destination = join(temp, 'Your-Global-Voice');
   await preparePages(destination);
-  assert.deepEqual((await readdir(destination)).sort(), [...pagesFiles, ...assets, 'causes.html', 'volunteer', '.nojekyll'].sort());
+  assert.deepEqual((await readdir(destination)).sort(), [...pagesFiles, ...standalonePages, ...assets, 'causes.html', 'volunteer', 'sponsor-a-project', '.nojekyll'].sort());
   assert.equal(await readFile(join(destination, 'causes.html'),'utf8'),await readFile(join(destination, 'purposes.html'),'utf8'));
-  for (const file of [...pagesFiles, ...assets.filter(file => file.endsWith('.html'))]) {
+  for (const file of [...pagesFiles, ...standalonePages, ...assets.filter(file => file.endsWith('.html'))]) {
     const html = await readFile(join(destination, file), 'utf8');
     const source = await readFile(new URL(`../public/${file}`, import.meta.url), 'utf8');
     assert.match(html, /http-equiv="Content-Security-Policy"/);

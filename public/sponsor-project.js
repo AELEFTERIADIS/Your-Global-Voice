@@ -1,0 +1,34 @@
+import {sponsorTypes,sponsorshipAreas,sponsorshipTypes} from './sponsorship-options.js';
+const panel=document.querySelector('.volunteer-page-form'),form=panel?.querySelector('form');
+if(panel&&form){
+ document.body.classList.add('sponsor-project-page');
+ const main=document.querySelector('#main');
+ panel.id='sponsorship-application';
+ panel.querySelector('.mgi-popup-title').textContent='Sponsor a Project';
+ const headingIcon=panel.querySelector('.mgi-popup-heading>span:first-child');
+ headingIcon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7l2 2h9v12H3ZM3 7V3h7l2 2h9v4"/></svg>';
+ const oldIntro=panel.querySelector('.mgi-popup-intro'),intro=oldIntro.cloneNode(false);oldIntro.replaceWith(intro);intro.textContent='Together, we can turn meaningful initiatives into lasting change and create a better future for all.';intro.style.removeProperty('font-size');
+ // The independent page keeps navigation as links, without a modal or overlay.
+ const back=document.querySelector('.volunteer-return'),close=document.createElement('a');
+ close.href=back.href;close.className='sponsorship-close';close.setAttribute('aria-label','Close sponsorship inquiry and return to Get Involved');close.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';panel.prepend(close);
+ const grid=form.querySelector('.mc-grid'),nameField=form.querySelector('#contact-name').closest('.mc-field');
+ const field=(id,name,label,required=false)=>{const node=nameField.cloneNode(true),input=node.querySelector('input');node.querySelector('label').htmlFor=id;node.querySelector('label').textContent=label;input.id=id;input.name=name;input.value='';input.placeholder=label;input.required=required;input.maxLength=(name==='firstName'||name==='lastName')?59:120;input.autocomplete=name==='firstName'?'given-name':name==='lastName'?'family-name':name==='organization'?'organization':'organization-title';return node;};
+ // Keep the approved Volunteer Full Name field and validation unchanged.
+ const sponsoring=field('sponsoring-as','sponsoringAs','Sponsoring as *',true),select=document.createElement('select');select.id='sponsoring-as';select.name='sponsoringAs';select.required=true;select.setAttribute('aria-label','Sponsoring as (required)');
+ const placeholder=new Option('Sponsoring as *','');select.append(placeholder,...sponsorTypes.map(x=>new Option(x,x)));sponsoring.querySelector('input').replaceWith(select);grid.prepend(sponsoring);
+ const organization=field('sponsor-organization','organization','Organization / Group name *',true),position=field('sponsor-position','position','Position or title (optional)');nameField.after(organization,position);
+ const syncSponsor=()=>{const show=select.value&&select.value!=='Individual';for(const node of [organization,position]){node.hidden=!show;node.querySelector('input').disabled=!show;}organization.querySelector('input').required=Boolean(show&&select.value!=='Other');organization.querySelector('input').placeholder=select.value==='Other'?'Organization / Group name (optional)':'Organization / Group name *';};select.addEventListener('change',syncSponsor);syncSponsor();
+ form.querySelector('[name="applicationVariant"]').value='Sponsor a Project';
+ const blocks=[...form.querySelectorAll('.mgi-volunteer-block')];
+ const interestHeading=document.createElement('h2');interestHeading.className='sponsorship-interests-heading';interestHeading.textContent='Sponsorship Interests';blocks[0].before(interestHeading);
+ const configureBlock=(block,title,values,name)=>{block.querySelector('.mgi-block-title').textContent=title;const fieldset=block.querySelector('fieldset');fieldset.removeAttribute('aria-required');fieldset.replaceChildren();const legend=document.createElement('legend');legend.className='mgi-sr-only';legend.textContent=title;fieldset.append(legend);for(const [index,value] of values.entries()){const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');input.type='checkbox';input.name=name;input.value=value;text.textContent=value;label.append(input,text);if(name==='sponsorshipAreas'&&index<4)label.style.color=['#743d95','#ba1726','#8b4c20','#198329'][index];fieldset.append(label);}block.open=false;};
+ configureBlock(blocks[0],'Areas of interest',sponsorshipAreas,'sponsorshipAreas');configureBlock(blocks[1],'Type of sponsorship',sponsorshipTypes,'sponsorshipTypes');
+ const preferred=field('sponsor-preferred-project','preferredProject','Preferred project (optional)');preferred.querySelector('input').autocomplete='off';preferred.querySelector('input').maxLength=200;blocks[1].after(preferred);
+ const message=form.querySelector('#contact-message');message.placeholder='Your Message';form.querySelector('label[for="contact-message"]').textContent='Your Message';message.setAttribute('aria-label','Your Message (optional)');
+ form.querySelector('.mc-actions button').textContent='Submit';
+ const closing=document.createElement('p');closing.className='sponsorship-closing';closing.textContent='Thank you for your interest in supporting our mission';form.after(closing);
+ form.addEventListener('reset',()=>{setTimeout(syncSponsor,0);for(const block of blocks)block.open=false;});
+ document.fonts.ready.then(()=>intro.style.removeProperty('font-size'));
+ // Browser and translation services retain native text and document language.
+ const language=()=>{panel.lang=document.documentElement.lang||'en';panel.dir=/^(ar|he|fa|ur)(-|$)/.test(panel.lang)?'rtl':'ltr';};language();new MutationObserver(language).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+}
