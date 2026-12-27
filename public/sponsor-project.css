@@ -15,3 +15,5 @@ body.sponsor-project-page{background:#fff8ed;-webkit-text-size-adjust:100%;text-
 .sponsor-project-page #sponsoring-as{padding-inline-start:39px;padding-inline-end:28px;-webkit-appearance:none;appearance:none}
 .sponsor-project-page .sponsorship-select-chevron{position:absolute;inset-inline-end:12px;top:13px;width:7px;height:7px;border-right:1.5px solid #102b49;border-bottom:1.5px solid #102b49;transform:rotate(45deg);pointer-events:none}
 .sponsor-project-page #contact-message::placeholder{font-size:.9em;font-style:italic;text-align:left;color:#414141;opacity:1}
+/* Return the space saved by the shorter introduction to the writing area. */
+.sponsor-project-page #contact-message{height:calc(110.4px + clamp(17.82px,4.97475vw,22.275px));min-height:calc(110.4px + clamp(17.82px,4.97475vw,22.275px))}
