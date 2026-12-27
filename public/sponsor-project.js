@@ -7,7 +7,7 @@ if(panel&&form){
  panel.querySelector('.mgi-popup-title').textContent='Sponsor a Project';
  const headingIcon=panel.querySelector('.mgi-popup-heading>span:first-child');
  headingIcon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7l2 2h9v12H3ZM3 7V3h7l2 2h9v4"/></svg>';
- const oldIntro=panel.querySelector('.mgi-popup-intro'),intro=oldIntro.cloneNode(false);oldIntro.replaceWith(intro);intro.textContent='Together, we can turn meaningful initiatives into lasting change and create a better future for all.';intro.style.removeProperty('font-size');
+ const oldIntro=panel.querySelector('.mgi-popup-intro'),intro=oldIntro.cloneNode(false);oldIntro.replaceWith(intro);intro.textContent='Together, we can make a difference';intro.style.removeProperty('font-size');
  // The independent page keeps navigation as links, without a modal or overlay.
  const back=document.querySelector('.volunteer-return'),close=document.createElement('a');
  close.href=back.href;close.className='sponsorship-close';close.setAttribute('aria-label','Close sponsorship inquiry and return to Get Involved');close.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';panel.prepend(close);
