@@ -1,12 +1,16 @@
 body.sponsor-project-page{background:#fff8ed;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .sponsor-project-page .volunteer-page-form{position:relative!important}
 .sponsor-project-page .mgi-popup-heading{padding-inline-end:25px!important}
-.sponsor-project-page .mgi-popup-intro{white-space:normal!important;font-size:1em!important;line-height:1.35;text-wrap:pretty}
+.sponsor-project-page .mgi-popup-intro{white-space:normal!important;font-size:1em!important;line-height:1.35;text-wrap:pretty;text-align:left}
 .sponsor-project-page .sponsorship-close{position:absolute;inset-block-start:3px;inset-inline-end:3px;display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:11px;border:0;background:transparent;color:#102b49;box-shadow:none;-webkit-tap-highlight-color:transparent}
 .sponsorship-close svg{width:18px;height:18px}
 .sponsorship-close:focus-visible{outline:2px solid #102b49;outline-offset:-4px;border-radius:5px}
-.sponsor-project-page .sponsorship-interests-heading{margin:3px 0 0;font:700 1.05em/1.25 Georgia,serif;color:#102b49}
 .sponsor-project-page .sponsorship-closing{margin:9px 0 0;text-align:center;font:italic 400 .9em/1.35 Georgia,serif;color:#303030}
 .sponsor-project-page #contact-message{padding-inline-start:8px}
 .sponsor-project-page .mc-actions button{white-space:normal}
 .sponsor-project-page .mc-box{background:#fdfcf8}
+
+.sponsor-project-page .sponsorship-required-marker{position:absolute;inset-inline-end:-9px;top:3px;color:#102b49;font:400 12px/1 Georgia,serif}
+
+.sponsor-project-page #sponsoring-as{padding-inline-start:39px;padding-inline-end:28px;-webkit-appearance:none;appearance:none}
+.sponsor-project-page .sponsorship-select-chevron{position:absolute;inset-inline-end:12px;top:13px;width:7px;height:7px;border-right:1.5px solid #102b49;border-bottom:1.5px solid #102b49;transform:rotate(45deg);pointer-events:none}

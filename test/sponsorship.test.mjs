@@ -4,15 +4,15 @@ import {readFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';import {join} from 'node:path';
 import {validateInquiry,recipientFor,providerTransport} from '../scripts/contact-delivery.mjs';
 import {createPreviewServer} from '../scripts/server.mjs';import {preparePages} from '../scripts/prepare-pages.mjs';
-const valid=()=>({applicationVariant:'Sponsor a Project',mobileApplicationType:'Participate',name:'Test Applicant',email:'test@example.org',subject:'Sponsorship Opportunities',sponsoringAs:'Individual',location:'Greece',sponsorshipAreas:['Animal Welfare'],sponsorshipTypes:['Open to discussion'],message:'Sponsor a Project Inquiry\n\nAdditional information:\n',consent:'yes'});
+const valid=()=>({applicationVariant:'Sponsor a Project',mobileApplicationType:'Participate',name:'Test Applicant',email:'test@example.org',subject:'Sponsorship Opportunities',sponsoringAs:'Individual',location:'Greece',sponsorshipAreas:['Animal Welfare'],sponsorshipTypes:['Open to discussion'],message:'Sponsor a Project Inquiry\n\nAdditional information:\nWe would like to discuss a project.',consent:'yes'});
 test('sponsorship inquiries use the existing recipient and require full name, category, country and consent',()=>{
  assert.equal(validateInquiry(valid()),null);assert.equal(recipientFor(valid().subject),'info@ygvoice.org');
  for(const update of [{name:''},{sponsoringAs:'Unknown'},{subject:'General Inquiries'},{location:''},{consent:'no'},{sponsorshipAreas:['Forged cause']},{sponsorshipTypes:['Invalid type']}])assert.ok(validateInquiry({...valid(),...update}));
- assert.equal(validateInquiry({...valid(),sponsorshipAreas:[],sponsorshipTypes:[]}),null);
+ for(const update of [{sponsorshipAreas:[]},{sponsorshipTypes:[]},{message:'Sponsor a Project Inquiry\n\nAdditional information:\n'},{message:'Sponsor a Project Inquiry\n\nAdditional information:\n   '}])assert.ok(validateInquiry({...valid(),...update}));
  assert.ok(validateInquiry({...valid(),location:'Other'}));assert.equal(validateInquiry({...valid(),location:'Other',locationOther:'A territory'}),null);
  assert.ok(validateInquiry({...valid(),location:'United States'}));assert.equal(validateInquiry({...valid(),location:'United States',usState:'New York'}),null);
  assert.ok(validateInquiry({...valid(),sponsoringAs:'Foundation'}));assert.equal(validateInquiry({...valid(),sponsoringAs:'Foundation',organization:'Example Foundation'}),null);
- assert.ok(validateInquiry({...valid(),message:'Sponsor a Project Inquiry\n\nAdditional information:\n'+'word '.repeat(1001)}));
+ assert.ok(validateInquiry({...valid(),message:'Sponsor a Project Inquiry\n\nAdditional information:\nWe would like to discuss a project.'+'word '.repeat(1001)}));
 });
 test('existing email adapter routes the distinct sponsorship subject and requires provider acceptance',async()=>{
  let posted;const send=providerTransport({CONTACT_MAIL_API_KEY:'simulated-only',CONTACT_MAIL_FROM:'contact@example.org'},async(url,opts)=>{posted=JSON.parse(opts.body);return{ok:true,json:async()=>({id:'simulated-message'})};});assert.equal(await send(valid()),'simulated-message');assert.deepEqual(posted.to,['info@ygvoice.org']);assert.equal(posted.subject,'Your Global Voice: Sponsorship Opportunities');
