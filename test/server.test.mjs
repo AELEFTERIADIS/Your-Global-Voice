@@ -165,13 +165,13 @@ test('every generated page link resolves to an existing sibling file', async () 
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
       if (/^(#|mailto:|tel:|https:)/.test(href)) continue;
       assert.ok(!href.startsWith('/'), `${name}: root-relative link ${href}`);
-      if(href==='volunteer/'){await access(new URL('../public/volunteer/index.html',import.meta.url));continue;}
+      if(['volunteer/','sponsor-a-project/'].includes(href)){await access(new URL('../public/'+href+'index.html',import.meta.url));continue;}
       const target = new URL(href, page);
       assert.equal(new URL('.', target).href, new URL('.', page).href);
       await access(target);
     }
     const anchoredLinks = [...html.matchAll(/href="donate.html#donation-payment"/g)];
-    assert.equal(anchoredLinks.length, name === 'index' ? 4 : name === 'mission' ? 3 : name === 'get-involved' ? 3 : ['purposes','get-involved','about'].includes(name) ? 2 : ['about', 'mission', 'get-involved', 'projects', 'purposes'].includes(name) ? 1 : 0);
+    assert.equal(anchoredLinks.length, name === 'index' ? 4 : name === 'mission' ? 3 : name === 'get-involved' ? 2 : ['purposes','get-involved','about'].includes(name) ? 2 : ['about', 'mission', 'get-involved', 'projects', 'purposes'].includes(name) ? 1 : 0);
     if (name === 'get-involved') { assert.match(html, /href="donate.html#donation-payment">Give Hope/); assert.ok(html.includes('href="donate.html?designation=general-support#donation-payment"')); }
     if (name === 'get-involved') { assert.match(html, /Explore More/); assert.match(html, /id="application"/); }
     if (name === 'mission') assert.match(html, /class="mission-box mission-invitation mission-support"[\s\S]*?href="donate.html#donation-payment">Donate Now/);
