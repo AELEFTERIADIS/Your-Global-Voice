@@ -59,7 +59,13 @@ async function prepare(enableSubmit = true) {
 function submissionData() {
   const fields = new FormData(form);
   const data = Object.fromEntries(fields);
-  if (form.hasAttribute?.('data-application') && fields.get('applicationVariant')==='Sponsor a Project') {
+  if (form.hasAttribute?.('data-application') && fields.get('applicationVariant')==='Start a Fundraiser') {
+    data.subject='Other Inquiries';
+    data.fundraisingAreas=fields.getAll('fundraisingAreas');
+    data.fundraiserTypes=fields.getAll('fundraiserTypes');
+    data.applicationLanguage=document.documentElement.lang||'en';
+    data.message=['Start a Fundraiser Inquiry','Fundraising as: '+(fields.get('fundraisingAs')||''),'Organization / Group: '+(fields.get('organization')||'Not provided'),'Phone Number: '+(fields.get('phone')?((fields.get('dialCode')||'')+' '+fields.get('phone')).trim():'Not provided'),'Country: '+(fields.get('location')==='Other'?fields.get('locationOther'):fields.get('location')||''),...(fields.get('usState')?['US State: '+fields.get('usState')]:[]),'Areas of interest: '+(data.fundraisingAreas.join(', ')||'Not selected'),'Type of fundraiser: '+(data.fundraiserTypes.join(', ')||'Not selected'),'Fundraising goal: '+(fields.get('fundraisingGoal')||'Not provided'),'Additional information:\n'+(fields.get('message')||'')].join('\n\n');
+  } else if (form.hasAttribute?.('data-application') && fields.get('applicationVariant')==='Sponsor a Project') {
     data.subject='Sponsorship Opportunities';
     data.sponsorshipAreas=fields.getAll('sponsorshipAreas');
     data.sponsorshipTypes=fields.getAll('sponsorshipTypes');
@@ -105,7 +111,9 @@ form.addEventListener('submit', async (event) => {
       throw new Error();
     }
     resultStatus.className = 'contact-success';
-    resultStatus.textContent = document.body?.hasAttribute('data-sponsorship-page')
+    resultStatus.textContent = document.body?.hasAttribute('data-fundraiser-page')
+      ? 'Thank you for your interest in supporting our mission. Your fundraiser inquiry has been submitted successfully. We will review it and respond as soon as possible.'
+      : document.body?.hasAttribute('data-sponsorship-page')
       ? 'Thank you for your interest in supporting our mission. Your sponsorship inquiry has been submitted successfully. We will review it and respond as soon as possible.'
       : form.hasAttribute?.('data-application')
       ? 'Thank you for your interest in Your Global Voice. Your application has been submitted successfully. We will review it and respond as soon as possible.'

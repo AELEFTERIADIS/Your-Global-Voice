@@ -1,0 +1,1 @@
+export const fundraiserTypes = ['Online Fundraiser','Community Event','Corporate Fundraiser','Social Media Campaign','Birthday or Special Occasion','Memorial or Tribute','School or University Event','Charity Walk or Run','Benefit Concert or Dinner','Open to discussion','Other'];
