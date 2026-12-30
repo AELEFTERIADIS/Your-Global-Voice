@@ -53,7 +53,11 @@
  for(const summary of root.querySelectorAll('.mgi-option>summary,.mgi-navigation'))summary.addEventListener('pointerdown',()=>summary.setAttribute('data-pointer-focus',''));
  close.addEventListener('pointerdown',()=>close.setAttribute('data-pointer-focus',''));
  document.addEventListener('keydown',()=>{close.removeAttribute('data-pointer-focus');for(const node of root.querySelectorAll('[data-pointer-focus]'))node.removeAttribute('data-pointer-focus');},true);
- const updateLanguage=()=>{let saved='en';try{saved=localStorage.getItem('ygv-language')||'en';}catch{}const doc=document.documentElement.lang||'en',lang=doc==='en'&&saved!=='en'?saved:doc;dialog.lang=root.lang=lang;dialog.dir=root.dir=/^(ar|he|fa|ur)(-|$)/.test(lang)?'rtl':'ltr';};
+ // Follow the approved About prose's language-aware discretionary hyphenation.
+ const suppliesParagraph=root.querySelector('.mgi-supplies-copy');
+ const hyphenateSupplies=()=>{if(!suppliesParagraph)return;const english=(root.lang||document.documentElement.lang||'en').split('-')[0]==='en',breaks={gratefully:[5],welcomes:[3],donations:[4],support:[3]};const walker=document.createTreeWalker(suppliesParagraph,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){const plain=node.data.replace(/\u00ad/g,''),value=english?plain.replace(/[A-Za-z]+/g,word=>{const positions=breaks[word.toLowerCase()];return positions?[...word].map((letter,index)=>(positions.includes(index)?'\u00ad':'')+letter).join(''):word;}):plain;if(value!==node.data)node.data=value;}};
+ if(suppliesParagraph)new MutationObserver(hyphenateSupplies).observe(suppliesParagraph,{subtree:true,childList:true,characterData:true});
+ const updateLanguage=()=>{let saved='en';try{saved=localStorage.getItem('ygv-language')||'en';}catch{}const doc=document.documentElement.lang||'en',lang=doc==='en'&&saved!=='en'?saved:doc;dialog.lang=root.lang=lang;dialog.dir=root.dir=/^(ar|he|fa|ur)(-|$)/.test(lang)?'rtl':'ltr';hyphenateSupplies();};
  updateLanguage();new MutationObserver(updateLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  if(standalone){
   configureApplication('volunteer');close.remove();dialog.id='volunteer-application';dialog.classList.add('volunteer-page-form');dialog.setAttribute('role','region');
