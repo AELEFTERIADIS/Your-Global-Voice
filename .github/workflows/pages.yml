@@ -10,10 +10,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -44,6 +40,10 @@ jobs:
           path: ${{ runner.temp }}/ygv-pages
 
   publish:
+    # Validate every release before entering the serialized publication queue.
+    concurrency:
+      group: production-pages-${{ github.ref }}
+      cancel-in-progress: false
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: validate
     runs-on: ubuntu-latest
