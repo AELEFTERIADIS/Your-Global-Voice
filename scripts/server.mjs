@@ -142,7 +142,7 @@ const routes = new Map([
   ['/Get%20involved%202.png', ['../public/Get involved 2.png', 'image/png']],
   ['/Get%20involve%20Hero%20PNG.PNG', ['../public/Get involve Hero PNG.PNG', 'image/png']],
   ['/mobile-get-involved-scenery-extension.png', ['../public/mobile-get-involved-scenery-extension.png', 'image/png']],
-  ...['fundraiser-options.js','sponsor-project.css','sponsor-project.js','sponsorship-options.js'].map(file=>['/'+file,['../public/'+file,file.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8']]),
+  ...['expertise-options.js','fundraiser-options.js','sponsor-project.css','sponsor-project.js','sponsorship-options.js'].map(file=>['/'+file,['../public/'+file,file.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8']]),
   ['/volunteer.css', ['../public/volunteer.css', 'text/css; charset=utf-8']],
   ['/mobile-get-involved.css', ['../public/mobile-get-involved.css', 'text/css; charset=utf-8']],
   ['/mobile-get-involved.js', ['../public/mobile-get-involved.js', 'text/javascript; charset=utf-8']],
@@ -165,7 +165,7 @@ const routes = new Map([
   ...missionImages.map(image => [`/${image.src}`, [`../public/${image.src}`, 'image/png']]),
   ['/', ['../public/index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['../public/index.html', 'text/html; charset=utf-8']],
-  ...['start-a-fundraiser','sponsor-a-project','volunteer','about', 'mission', 'purposes', 'projects', 'get-involved', 'donate', 'contact'].flatMap((page) => [
+  ...['share-your-expertise','start-a-fundraiser','sponsor-a-project','volunteer','about', 'mission', 'purposes', 'projects', 'get-involved', 'donate', 'contact'].flatMap((page) => [
     [`/${page}`, [`../public/${page}.html`, 'text/html; charset=utf-8']],
     [`/${page}/`, [`../public/${page}.html`, 'text/html; charset=utf-8']],
     [`/${page}.html`, [`../public/${page}.html`, 'text/html; charset=utf-8']],
@@ -197,7 +197,7 @@ const routes = new Map([
 export function createPreviewServer(contactOptions) {
   const handleContact = createContactHandler(contactOptions);
   return createServer(async (request, response) => {
-    const contactRoute = /^\/(?:start-a-fundraiser|sponsor-a-project|volunteer|contact|get-involved|animal-welfare|environmental-protection)(?:\.html|\/)?(?:\?|$)/.test(request.url);
+    const contactRoute = /^\/(?:share-your-expertise|start-a-fundraiser|sponsor-a-project|volunteer|contact|get-involved|animal-welfare|environmental-protection)(?:\.html|\/)?(?:\?|$)/.test(request.url);
     response.setHeader('Content-Security-Policy', `default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; ${contactRoute ? "script-src 'self'; connect-src 'self'; form-action 'self'" : "script-src 'self'; form-action 'none'"}; frame-ancestors 'none'`);
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('X-Frame-Options', 'DENY');
