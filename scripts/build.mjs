@@ -228,3 +228,12 @@ console.log(`Built all ${outputPages.length} pages from shared layout and offici
  await mkdir(new URL('../public/share-your-expertise/',import.meta.url),{recursive:true});
  await writeFile(new URL('../public/share-your-expertise/index.html',import.meta.url),html.replace(/\b(href|src|action)="([^"]*)"/g,(all,attr,value)=>/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(value)?all:attr+'="../'+value+'"'));
 }
+
+// Partnership inquiries reuse the existing independent sponsorship components.
+{
+ let html=await readFile(new URL('../public/sponsor-a-project.html',import.meta.url),'utf8');
+ html=html.replace('<title>Sponsor a Project | Your Global Voice, Inc.</title>','<title>Partner With Us | Your Global Voice, Inc.</title>').replace('data-sponsorship-page','data-partnership-page');
+ await writeFile(new URL('../public/partner-with-us.html',import.meta.url),html);
+ await mkdir(new URL('../public/partner-with-us/',import.meta.url),{recursive:true});
+ await writeFile(new URL('../public/partner-with-us/index.html',import.meta.url),html.replace(/\b(href|src|action)="([^"]*)"/g,(all,attr,value)=>/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(value)?all:attr+'="../'+value+'"'));
+}

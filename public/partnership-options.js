@@ -1,0 +1,1 @@
+export const partnershipTypes = ['Strategic Partnership','Community Partnership','Corporate Partnership','Humanitarian Collaboration','Joint Projects & Initiatives','Institutional Partnership','Educational & Research Partnership','Resource & In-kind Support','Media & Awareness Partnership','Open to discussion','Other'];
