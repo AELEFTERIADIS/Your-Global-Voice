@@ -59,7 +59,13 @@ async function prepare(enableSubmit = true) {
 function submissionData() {
   const fields = new FormData(form);
   const data = Object.fromEntries(fields);
-  if (form.hasAttribute?.('data-application') && fields.get('applicationVariant')==='Partner With Us') {
+  if (form.hasAttribute?.('data-application') && fields.get('applicationVariant')==='Become an Ambassador') {
+    data.subject='Volunteering Opportunities';
+    data.ambassadorInterests=fields.getAll('ambassadorInterests');
+    data.areasOfRepresentation=fields.getAll('areasOfRepresentation');
+    data.applicationLanguage=document.documentElement.lang||'en';
+    data.message=['Become an Ambassador Inquiry','Phone Number: '+(fields.get('phone')?((fields.get('dialCode')||'')+' '+fields.get('phone')).trim():'Not provided'),'Country: '+(fields.get('location')==='Other'?fields.get('locationOther'):fields.get('location')||''),...(fields.get('usState')?['US State: '+fields.get('usState')]:[]),'Areas of interest: '+(data.ambassadorInterests.join(', ')||'Not selected'),'Areas of representation: '+(data.areasOfRepresentation.join(', ')||'Not selected'),'Additional information:\n'+(fields.get('message')||'')].join('\n\n');
+  } else if (form.hasAttribute?.('data-application') && fields.get('applicationVariant')==='Partner With Us') {
     data.subject='Partnerships & Collaboration';
     data.partnershipAreas=fields.getAll('partnershipAreas');
     data.partnershipTypes=fields.getAll('partnershipTypes');
@@ -123,7 +129,9 @@ form.addEventListener('submit', async (event) => {
       throw new Error();
     }
     resultStatus.className = 'contact-success';
-    resultStatus.textContent = document.body?.hasAttribute('data-partnership-page')
+    resultStatus.textContent = document.body?.hasAttribute('data-ambassador-page')
+      ? 'Thank you for your interest in supporting our mission. Your ambassador inquiry has been submitted successfully. We will review it and respond as soon as possible.'
+      : document.body?.hasAttribute('data-partnership-page')
       ? 'Thank you for your interest in supporting our mission. Your partnership inquiry has been submitted successfully. We will review it and respond as soon as possible.'
       : document.body?.hasAttribute('data-expertise-page')
       ? 'Thank you for your interest in supporting our mission. Your expertise inquiry has been submitted successfully. We will review it and respond as soon as possible.'
