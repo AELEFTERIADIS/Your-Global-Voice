@@ -165,7 +165,7 @@ const routes = new Map([
   ...missionImages.map(image => [`/${image.src}`, [`../public/${image.src}`, 'image/png']]),
   ['/', ['../public/index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['../public/index.html', 'text/html; charset=utf-8']],
-  ...['become-an-ambassador','partner-with-us','share-your-expertise','start-a-fundraiser','sponsor-a-project','volunteer','about', 'mission', 'purposes', 'projects', 'get-involved', 'donate', 'contact'].flatMap((page) => [
+  ...['suggest-an-initiative','become-an-ambassador','partner-with-us','share-your-expertise','start-a-fundraiser','sponsor-a-project','volunteer','about', 'mission', 'purposes', 'projects', 'get-involved', 'donate', 'contact'].flatMap((page) => [
     [`/${page}`, [`../public/${page}.html`, 'text/html; charset=utf-8']],
     [`/${page}/`, [`../public/${page}.html`, 'text/html; charset=utf-8']],
     [`/${page}.html`, [`../public/${page}.html`, 'text/html; charset=utf-8']],
@@ -197,7 +197,7 @@ const routes = new Map([
 export function createPreviewServer(contactOptions) {
   const handleContact = createContactHandler(contactOptions);
   return createServer(async (request, response) => {
-    const contactRoute = /^\/(?:become-an-ambassador|partner-with-us|share-your-expertise|start-a-fundraiser|sponsor-a-project|volunteer|contact|get-involved|animal-welfare|environmental-protection)(?:\.html|\/)?(?:\?|$)/.test(request.url);
+    const contactRoute = /^\/(?:suggest-an-initiative|become-an-ambassador|partner-with-us|share-your-expertise|start-a-fundraiser|sponsor-a-project|volunteer|contact|get-involved|animal-welfare|environmental-protection)(?:\.html|\/)?(?:\?|$)/.test(request.url);
     response.setHeader('Content-Security-Policy', `default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; ${contactRoute ? "script-src 'self'; connect-src 'self'; form-action 'self'" : "script-src 'self'; form-action 'none'"}; frame-ancestors 'none'`);
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('X-Frame-Options', 'DENY');

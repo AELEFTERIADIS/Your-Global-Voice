@@ -59,7 +59,12 @@ async function prepare(enableSubmit = true) {
 function submissionData() {
   const fields = new FormData(form);
   const data = Object.fromEntries(fields);
-  if (form.hasAttribute?.('data-application') && fields.get('applicationVariant')==='Become an Ambassador') {
+  if (form.hasAttribute?.('data-application') && fields.get('applicationVariant')==='Suggest an Initiative') {
+    data.subject='Project Proposals & New Ideas';
+    data.initiativeInterests=fields.getAll('initiativeInterests');
+    data.applicationLanguage=document.documentElement.lang||'en';
+    data.message=['Suggest an Initiative Inquiry','Phone Number: '+(fields.get('phone')?((fields.get('dialCode')||'')+' '+fields.get('phone')).trim():'Not provided'),'Country: '+(fields.get('location')==='Other'?fields.get('locationOther'):fields.get('location')||''),...(fields.get('usState')?['US State: '+fields.get('usState')]:[]),'Areas of interest: '+(data.initiativeInterests.join(', ')||'Not selected'),'Initiative title: '+(fields.get('initiativeTitle')||''),'Additional information:\n'+(fields.get('message')||'')].join('\n\n');
+  } else if (form.hasAttribute?.('data-application') && fields.get('applicationVariant')==='Become an Ambassador') {
     data.subject='Volunteering Opportunities';
     data.ambassadorInterests=fields.getAll('ambassadorInterests');
     data.areasOfRepresentation=fields.getAll('areasOfRepresentation');
@@ -129,7 +134,9 @@ form.addEventListener('submit', async (event) => {
       throw new Error();
     }
     resultStatus.className = 'contact-success';
-    resultStatus.textContent = document.body?.hasAttribute('data-ambassador-page')
+    resultStatus.textContent = document.body?.hasAttribute('data-initiative-page')
+      ? 'Thank you for sharing your idea. Your initiative inquiry has been submitted successfully. We will review it and respond as soon as possible.'
+      : document.body?.hasAttribute('data-ambassador-page')
       ? 'Thank you for your interest in supporting our mission. Your ambassador inquiry has been submitted successfully. We will review it and respond as soon as possible.'
       : document.body?.hasAttribute('data-partnership-page')
       ? 'Thank you for your interest in supporting our mission. Your partnership inquiry has been submitted successfully. We will review it and respond as soon as possible.'

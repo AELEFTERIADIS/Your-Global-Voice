@@ -246,3 +246,12 @@ console.log(`Built all ${outputPages.length} pages from shared layout and offici
  await mkdir(new URL('../public/become-an-ambassador/',import.meta.url),{recursive:true});
  await writeFile(new URL('../public/become-an-ambassador/index.html',import.meta.url),html.replace(/\b(href|src|action)="([^"]*)"/g,(all,attr,value)=>/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(value)?all:attr+'="../'+value+'"'));
 }
+
+// Initiative inquiries share the approved independent expertise form layout.
+{
+ let html=await readFile(new URL('../public/share-your-expertise.html',import.meta.url),'utf8');
+ html=html.replace('<title>Share Your Expertise | Your Global Voice, Inc.</title>','<title>Suggest an Initiative | Your Global Voice, Inc.</title>').replace('data-expertise-page','data-initiative-page');
+ await writeFile(new URL('../public/suggest-an-initiative.html',import.meta.url),html);
+ await mkdir(new URL('../public/suggest-an-initiative/',import.meta.url),{recursive:true});
+ await writeFile(new URL('../public/suggest-an-initiative/index.html',import.meta.url),html.replace(/\b(href|src|action)="([^"]*)"/g,(all,attr,value)=>/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(value)?all:attr+'="../'+value+'"'));
+}
