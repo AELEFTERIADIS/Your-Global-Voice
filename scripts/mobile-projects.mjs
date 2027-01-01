@@ -5,10 +5,10 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
 // Each cause owns a normal-flow list. Add future projects here without changing
 // layout markup; links are rendered only after a real project page exists.
 export const mobileProjectDirectory=Object.freeze([
- {id:'human-rights-dignity',generalSupport:'General Human Rights & Dignity Support',title:'Human Rights & Dignity',color:'#7834a6',background:'#f3edf8',projects:[]},
- {id:'humanitarian-assistance',generalSupport:'General Humanitarian Assistance Support',title:'Humanitarian Assistance',color:'#b91c2c',background:'#fff0ef',projects:[]},
- {id:'animal-welfare',generalSupport:'General Animal Welfare Support',title:'Animal Welfare',color:'#935321',background:'#f3e7d9',projects:[{id:'hope-for-stray-dogs-and-cats',title:'Hope for Stray Dogs & Cats',icon:'dog-cat',href:'coming-soon.html?project=hope-for-stray-dogs-and-cats'}]},
- {id:'environmental-conservation',generalSupport:'General Environmental Protection Support',title:'Environmental Protection',color:'#238044',background:'#eef6ec',projects:[]}
+ {id:'human-rights-dignity',generalSupport:'Human Rights & Dignity – General Support',title:'Human Rights & Dignity',color:'#7834a6',background:'#f3edf8',projects:[]},
+ {id:'humanitarian-assistance',generalSupport:'Humanitarian Assistance – General Support',title:'Humanitarian Assistance',color:'#b91c2c',background:'#fff0ef',projects:[]},
+ {id:'animal-welfare',generalSupport:'Animal Welfare – General Support',title:'Animal Welfare',color:'#935321',background:'#f3e7d9',projects:[{id:'hope-for-stray-dogs-and-cats',title:'Hope for Stray Dogs & Cats',icon:'dog-cat',href:'coming-soon.html?project=hope-for-stray-dogs-and-cats'}]},
+ {id:'environmental-conservation',generalSupport:'Environmental Protection – General Support',title:'Environmental Protection',color:'#238044',background:'#eef6ec',projects:[]}
 ]);
 const silhouette='<svg viewBox="0 0 104 64" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 55c4 2 8 2 11 0l6-19 3-12-5-9c-3-7 1-10 7-9l6 5 13 4 1 4c-4 4-10 4-16 1l1 12 9 13h8v5H40l-8-9-3 15h11v5H18C7 61 3 55 4 47c0 5 1 7 3 8Z"/><path d="m70 8-3-7 12 8L91 2l-2 19 8 9-10 6 2 18 10 6H68c-13 0-20-5-20-14-1-4 2-7 4-7-2 8 2 13 12 14l2-19 7-10Z"/></svg>';
 function causeIcons(){

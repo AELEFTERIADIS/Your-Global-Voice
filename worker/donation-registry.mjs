@@ -56,10 +56,10 @@ export function resolveDesignation(id) {
 
 // Display labels for unrestricted cause support; canonical attribution IDs stay permanent.
 export const generalCauseSupportNames=Object.freeze({
- 'human-rights-dignity':'General Human Rights & Dignity Support',
- 'humanitarian-assistance':'General Humanitarian Assistance Support',
- 'animal-welfare':'General Animal Welfare Support',
- 'environmental-conservation':'General Environmental Protection Support'
+ 'human-rights-dignity':'Human Rights & Dignity – General Support',
+ 'humanitarian-assistance':'Humanitarian Assistance – General Support',
+ 'animal-welfare':'Animal Welfare – General Support',
+ 'environmental-conservation':'Environmental Protection – General Support'
 });
 export function donationPurposeLabel(id,{generalCauseSupport=false}={}){
  return generalCauseSupport&&generalCauseSupportNames[id]|| (id==='support-operations'?'Support Our Operations':donationRegistry.find(d=>d.id===id)?.name);

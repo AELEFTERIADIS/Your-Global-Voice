@@ -18,7 +18,7 @@
   dialog.querySelector('.bank-modal-x').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>opener?.focus({preventScroll:true}));
  }
  // Keep the established selects as the checkout's canonical values; only their mobile UI changes.
- const generalNames={'human-rights-dignity':'General Human Rights & Dignity Support','humanitarian-assistance':'General Humanitarian Assistance Support','animal-welfare':'General Animal Welfare Support','environmental-conservation':'General Environmental Protection Support'};
+ const generalNames={'human-rights-dignity':'Human Rights & Dignity – General Support','humanitarian-assistance':'Humanitarian Assistance – General Support','animal-welfare':'Animal Welfare – General Support','environmental-conservation':'Environmental Protection – General Support'};
  const colors={'general-support':['#102b49','#fffdf8'],'support-operations':['#102b49','#fffdf8'],'human-rights-dignity':['#7834a6','#f3edf8'],'humanitarian-assistance':['#b91c2c','#fff0ef'],'animal-welfare':['#935321','#f8f1e7'],'environmental-conservation':['#238044','#eef6ec']};
  const oldPurpose=purpose.closest('.md-select');oldPurpose.hidden=true;root.querySelector('.md-project-group').hidden=true;
  purposeArtwork.set('general-support',oldPurpose.querySelector('svg').cloneNode(true));
