@@ -103,13 +103,9 @@
    }
    if(ratio<1)nodes.forEach((n,i)=>{n.style.fontSize=sizes[i]*ratio+'px';n.style.lineHeight=heights[i];});
   }
-  // The custom purpose trigger needs the same loaded-glyph fitting as native selects.
-  // Reserve its existing icon, arrow padding and vertical border clearance.
+  // Keep the approved purpose lettering; the auto-height trigger wraps future
+  // longer titles instead of shrinking or clipping them inside a fixed box.
   triggerText.style.removeProperty('font-size');
-  const triggerStyle=getComputedStyle(trigger),textStyle=getComputedStyle(triggerText);
-  const purposeWidth=trigger.clientWidth-parseFloat(triggerStyle.paddingLeft)-parseFloat(triggerStyle.paddingRight)-(triggerIcon.getClientRects().length?triggerIcon.getBoundingClientRect().width+parseFloat(triggerStyle.columnGap):0)-2;
-  const purposeScale=Math.min(1,purposeWidth/Math.max(1,widthOf(triggerText.textContent,triggerText)),Math.max(0,trigger.clientHeight-8)/parseFloat(textStyle.lineHeight));
-  triggerText.style.fontSize=parseFloat(textStyle.fontSize)*Math.max(0,purposeScale)+'px';
   for(const select of root.querySelectorAll('.md-select select')){if(!select.getClientRects().length)continue;select.style.removeProperty('font-size');const cs=getComputedStyle(select),available=select.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),width=widthOf(select.selectedOptions[0]?.textContent||'',select),scale=Math.min(.94,available/Math.max(1,width));select.style.fontSize=parseFloat(cs.fontSize)*scale+'px';}
   const text=root.querySelector('.md-donate>span'),button=text.parentElement,heart=button.querySelector('svg');
   text.style.removeProperty('font-size');heart.style.removeProperty('width');heart.style.removeProperty('height');button.style.removeProperty('height');
