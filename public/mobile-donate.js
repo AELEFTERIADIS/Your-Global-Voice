@@ -103,9 +103,13 @@
    }
    if(ratio<1)nodes.forEach((n,i)=>{n.style.fontSize=sizes[i]*ratio+'px';n.style.lineHeight=heights[i];});
   }
-  // Keep the approved purpose lettering; the auto-height trigger wraps future
-  // longer titles instead of shrinking or clipping them inside a fixed box.
+  // Restore the approved smaller lettering and fit the full selected title on
+  // one line, accounting for the gold divider, icon and reserved arrow space.
   triggerText.style.removeProperty('font-size');
+  const purposeTextStyle=getComputedStyle(triggerText),purposeAvailable=triggerText.clientWidth-parseFloat(purposeTextStyle.paddingLeft)-parseFloat(purposeTextStyle.paddingRight)-2;
+  const purposeLabels=project.value===purpose.value&&generalNames[purpose.value]?Object.values(generalNames):[triggerText.textContent];
+  const purposeMeasured=Math.max(...purposeLabels.map(label=>widthOf(label,triggerText)),1);
+  triggerText.style.fontSize=parseFloat(purposeTextStyle.fontSize)*Math.min(.94,purposeAvailable/purposeMeasured)+'px';
   for(const select of root.querySelectorAll('.md-select select')){if(!select.getClientRects().length)continue;select.style.removeProperty('font-size');const cs=getComputedStyle(select),available=select.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),width=widthOf(select.selectedOptions[0]?.textContent||'',select),scale=Math.min(.94,available/Math.max(1,width));select.style.fontSize=parseFloat(cs.fontSize)*scale+'px';}
   const text=root.querySelector('.md-donate>span'),button=text.parentElement,heart=button.querySelector('svg');
   text.style.removeProperty('font-size');heart.style.removeProperty('width');heart.style.removeProperty('height');button.style.removeProperty('height');
