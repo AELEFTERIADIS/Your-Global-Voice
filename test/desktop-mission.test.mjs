@@ -5,7 +5,7 @@ import {missionImages} from '../scripts/mission-images.mjs';
 import {renderDesktopHomeFooter} from '../scripts/desktop-home.mjs';
 import {renderDesktopMissionFooter} from '../scripts/desktop-mission.mjs';
 const html=await readFile(new URL('../public/mission.html',import.meta.url),'utf8');
-const desktop=html.split('<div class="desktop-mission-page">')[1].split('<div class="mission-compact-preserved">')[0];
+const desktop=html.split('<div class="desktop-mission-page">')[1].split('<template id="mobile-mission-content">')[0].split('<div class="mission-compact-preserved">')[0];
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 test('desktop Mission preserves the original mission photographs and all approved full statements',async()=>{
  for(const image of missionImages.slice(0,4))assert(desktop.includes(`src="${image.src}" width="${image.width}" height="${image.height}"`));

@@ -55,7 +55,7 @@ test('all pages share working navigation and preserve the approved purposes', as
     const response = await fetch(base + route);
     assert.equal(response.status, 200, route);
     const html = await response.text();
-    assert.equal((html.match(/<img\b/g) ?? []).length, route === '/donate' ? 21 : route === '/mission' ? 11 : route === '/about' ? 12 : route === '/purposes' ? 6 : route === '/get-involved' ? 6 : route === '/projects' ? 7 : ['/','/contact'].includes(route) ? 2 : 1);
+    assert.equal((html.match(/<img\b/g) ?? []).length, route === '/donate' ? 21 : route === '/mission' ? 12 : route === '/about' ? 12 : route === '/purposes' ? 6 : route === '/get-involved' ? 6 : route === '/projects' ? 7 : ['/','/contact'].includes(route) ? 2 : 1);
     assert.match(html, /class="header-logo"[^>]*alt="Your Global Voice official logo"/);
     const logoPath = html.match(/class="header-logo" src="([^"]+)"/)[1];
     const logo = await fetch(new URL(logoPath, response.url));
@@ -63,7 +63,7 @@ test('all pages share working navigation and preserve the approved purposes', as
     assert.equal(logo.headers.get('content-type'), 'image/png');
     assert.match(response.headers.get('content-security-policy'), /img-src 'self'/);
     assert.deepEqual(new Uint8Array((await logo.arrayBuffer()).slice(0, 8)), new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]));
-    assert.equal((html.match(/<h1[ >]/g) ?? []).length, route === '/' ? 4 : route === '/donate' ? 3 : route === '/about' ? 4 : route === '/get-involved' ? 4 : ['/about','/mission','/purposes','/get-involved','/donate','/contact','/projects'].includes(route) ? 2 : 1);
+    assert.equal((html.match(/<h1[ >]/g) ?? []).length, route === '/' ? 4 : route === '/donate' ? 3 : route === '/mission' ? 3 : route === '/about' ? 4 : route === '/get-involved' ? 4 : ['/about','/mission','/purposes','/get-involved','/donate','/contact','/projects'].includes(route) ? 2 : 1);
     assert.match(html, /<link rel="stylesheet" href="styles\.css(?:\?v=[a-f0-9]{16})?">/);
     const stylesheet = await fetch(new URL('styles.css', response.url));
     assert.equal(stylesheet.status, 200);
