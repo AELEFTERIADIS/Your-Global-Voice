@@ -1,3 +1,4 @@
+import {strayDesignations} from './stray-project.mjs';
 // Server-owned attribution. IDs are stable accounting identifiers, not page URLs.
 export const approvedCauseIds = Object.freeze([
   'human-rights-dignity',
@@ -10,7 +11,8 @@ export const approvedCauseIds = Object.freeze([
 const establishedDesignations = Object.freeze([
   { id:'general-support', kind:'general' },
   ...approvedCauseIds.map(id => ({ id, kind:'cause' })),
-  { id:'voices-for-dignity', kind:'project', causeId:'human-rights-dignity' }
+  { id:'voices-for-dignity', kind:'project', causeId:'human-rights-dignity' },
+  ...strayDesignations.map(d=>({id:d.id,kind:d.kind,causeId:d.causeId,rootProjectId:d.rootProjectId}))
 ].map(entry => Object.freeze(entry)));
 
 export function validateRegistry(entries, previousEntries = establishedDesignations) {
@@ -26,9 +28,10 @@ export function validateRegistry(entries, previousEntries = establishedDesignati
   for (const entry of entries) {
     if (entry.kind === 'project' ? ids.get(entry.causeId)?.kind !== 'cause' : entry.causeId != null) throw new TypeError('Invalid cause/project relationship.');
   }
+  for(const entry of entries){if(entry.rootProjectId){const root=ids.get(entry.rootProjectId);if(entry.kind!=='project'||root?.kind!=='project'||root.causeId!==entry.causeId||root.rootProjectId!==root.id||typeof entry.supportPurpose!=='string'||!entry.supportPurpose.trim())throw new TypeError('Invalid project support relationship.');}}
   for(const previous of [...establishedDesignations,...previousEntries]) {
     const entry=ids.get(previous.id);
-    if(!entry || entry.kind!==previous.kind || (entry.causeId || null)!==(previous.causeId || null))throw new TypeError('Registered designation identity and parent cause are permanent.');
+    if(!entry || entry.kind!==previous.kind || (entry.causeId || null)!==(previous.causeId || null)||(previous.rootProjectId&&entry.rootProjectId!==previous.rootProjectId))throw new TypeError('Registered designation identity and parent cause are permanent.');
   }
   return Object.freeze(entries.map(entry => Object.freeze({ ...entry })));
 }
@@ -38,7 +41,8 @@ export const donationRegistry = validateRegistry([
   { id: 'humanitarian-assistance', kind: 'cause', name: 'Humanitarian Assistance and Relief' },
   { id: 'animal-welfare', kind: 'cause', name: 'Animal Welfare' },
   { id: 'environmental-conservation', kind: 'cause', name: 'Environmental Conservation and Sustainability' },
-  { id: 'voices-for-dignity', kind: 'project', causeId: 'human-rights-dignity', name: 'Voices for Dignity' }
+  { id: 'voices-for-dignity', kind: 'project', causeId: 'human-rights-dignity', name: 'Voices for Dignity' },
+  ...strayDesignations
 ]);
 // Grouped view for cause selection/reporting. Each cause remains directly
 // donatable by its own ID; projects retain their independent designation IDs.
@@ -51,7 +55,7 @@ export const generalSupportDesignation = donationRegistry.find(entry => entry.ki
 export function resolveDesignation(id) {
   const entry = donationRegistry.find(item => item.id === id);
   if (!entry) throw new TypeError('Unknown donation designation.');
-  return Object.freeze({ designationId: entry.id, kind: entry.kind, causeId: entry.kind === 'cause' ? entry.id : entry.causeId || null, projectId: entry.kind === 'project' ? entry.id : null });
+  return Object.freeze({ designationId: entry.id, kind: entry.kind, causeId: entry.kind === 'cause' ? entry.id : entry.causeId || null, projectId: entry.kind === 'project' ? entry.id : null,...(entry.rootProjectId?{rootProjectId:entry.rootProjectId,supportPurpose:entry.supportPurpose}:{}) });
 }
 
 // Display labels for unrestricted cause support; canonical attribution IDs stay permanent.
@@ -62,5 +66,7 @@ export const generalCauseSupportNames=Object.freeze({
  'environmental-conservation':'Environmental Protection – General Support'
 });
 export function donationPurposeLabel(id,{generalCauseSupport=false}={}){
+ const designated=donationRegistry.find(d=>d.id===id);
+ if(designated?.rootProjectId)return donationRegistry.find(d=>d.id===designated.rootProjectId).name+' — '+designated.supportPurpose;
  return generalCauseSupport&&generalCauseSupportNames[id]|| (id==='support-operations'?'Support Our Operations':donationRegistry.find(d=>d.id===id)?.name);
 }

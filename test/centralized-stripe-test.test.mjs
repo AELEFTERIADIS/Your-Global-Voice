@@ -98,7 +98,7 @@ test('sandbox recurring-cycle reset is idempotent and a second signed invoice cr
 });
 
 test('activation gate never promotes incomplete sandbox evidence or enables live checkout',async()=>{
- const {donationActivationReadiness}=await import('../worker/centralized-stripe-test.mjs');const f=fixture();try{f.sql.exec(await readFile(new URL('../worker/migrations/0004_donation_provider_settings.sql',import.meta.url),'utf8'));const report=await donationActivationReadiness(f.env,f.send);assert.equal(report.constraintsVerified,true);assert.equal(report.sandboxEvidenceComplete,false);assert.equal(report.liveCheckoutEnabled,false);assert.equal(report.liveActivationReady,false);assert.equal(report.finalApprovalRequired,true);assert.equal(report.missing.stripePurposes.length,7);assert.equal(report.missing.paypalPurposes.length,7);}finally{f.sql.close();}
+ const {donationActivationReadiness}=await import('../worker/centralized-stripe-test.mjs');const f=fixture();try{f.sql.exec(await readFile(new URL('../worker/migrations/0004_donation_provider_settings.sql',import.meta.url),'utf8'));const report=await donationActivationReadiness(f.env,f.send);assert.equal(report.constraintsVerified,true);assert.equal(report.sandboxEvidenceComplete,false);assert.equal(report.liveCheckoutEnabled,false);assert.equal(report.liveActivationReady,false);assert.equal(report.finalApprovalRequired,true);assert.equal(report.missing.stripePurposes.length,14);assert.equal(report.missing.paypalPurposes.length,14);}finally{f.sql.close();}
 });
 
 test('sandbox refund requests target only an owned verified charge and recover without a second refund',async()=>{

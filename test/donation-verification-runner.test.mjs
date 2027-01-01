@@ -20,18 +20,18 @@ function evidence() {
  });
  return {cases,checkouts,rows};
 }
-test('remote verification resumes twelve isolated requests across all designations and both providers',()=>{
+test('remote verification resumes isolated requests across all designations and both providers',()=>{
  const f=evidence();
- assert.equal(f.cases.length,12);
- const legacy=['general-support','human-rights-dignity','humanitarian-assistance','animal-welfare','environmental-conservation','voices-for-dignity'];
+ assert.equal(f.cases.length,26);
+ const legacy=['general-support','human-rights-dignity','humanitarian-assistance','animal-welfare','environmental-conservation','voices-for-dignity','stray-food-nutrition','stray-clean-water','stray-veterinary-care','stray-spay-neuter','stray-rescue-emergency','stray-shelter-adoption','hope-for-stray-dogs-and-cats'];
  assert.deepEqual(f.cases.map(c=>[c.provider,c.designationId,c.amountCents]),['stripe','paypal'].flatMap(provider=>legacy.map((id,index)=>[provider,id,100+index])));
- assert.equal(new Set(f.cases.map(c=>c.requestId)).size,12);
+ assert.equal(new Set(f.cases.map(c=>c.requestId)).size,26);
  assert.deepEqual(testCases(run.toUpperCase()),f.cases);
  assert.notDeepEqual(testCases('00000000-0000-4000-8000-000000000002'),f.cases);
  const result=verifyLedgerRows(f.rows,f.cases,f.checkouts);
- assert.equal(result.length,12);
+ assert.equal(result.length,26);
  assert.equal(result.filter(r=>r.attribution.projectId==='voices-for-dignity').length,2);
- assert(result.filter(r=>r.attribution.projectId).every(r=>r.attribution.causeId==='human-rights-dignity'));
+ assert(result.filter(r=>r.attribution.projectId).every(r=>r.attribution.causeId===(r.attribution.projectId==='voices-for-dignity'?'human-rights-dignity':'animal-welfare')));
 });
 test('remote verification refuses missing, duplicated, synthetic, misattributed and unconfirmed evidence',()=>{
  const f=evidence();

@@ -7,6 +7,9 @@ import { resolve } from 'node:path';
 
 // Explicit public routes prevent exposing source files, secrets, or arbitrary paths.
 const routes = new Map([
+ ['/stray-project.css',['../public/stray-project.css','text/css; charset=utf-8']],
+ ['/stray-project.js',['../public/stray-project.js','text/javascript; charset=utf-8']],
+ ['/hope-stray-dogs-cats.webp',['../public/hope-stray-dogs-cats.webp','image/webp']],
  ['/header-language.js',['../public/header-language.js','text/javascript; charset=utf-8']],
  ['/header-language.css',['../public/header-language.css','text/css; charset=utf-8']],
  ['/mobile-header-dividers.js',['../public/mobile-header-dividers.js','text/javascript; charset=utf-8']],
@@ -167,7 +170,7 @@ const routes = new Map([
   ...missionImages.map(image => [`/${image.src}`, [`../public/${image.src}`, 'image/png']]),
   ['/', ['../public/index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['../public/index.html', 'text/html; charset=utf-8']],
-  ...['suggest-an-initiative','become-an-ambassador','partner-with-us','share-your-expertise','start-a-fundraiser','sponsor-a-project','volunteer','about', 'mission', 'purposes', 'projects', 'get-involved', 'donate', 'contact'].flatMap((page) => [
+  ...['hope-for-stray-dogs-and-cats','suggest-an-initiative','become-an-ambassador','partner-with-us','share-your-expertise','start-a-fundraiser','sponsor-a-project','volunteer','about', 'mission', 'purposes', 'projects', 'get-involved', 'donate', 'contact'].flatMap((page) => [
     [`/${page}`, [`../public/${page}.html`, 'text/html; charset=utf-8']],
     [`/${page}/`, [`../public/${page}.html`, 'text/html; charset=utf-8']],
     [`/${page}.html`, [`../public/${page}.html`, 'text/html; charset=utf-8']],

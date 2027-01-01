@@ -1,3 +1,4 @@
+import {writeStrayProjectPage} from './stray-project-page.mjs';
 import {renderMobileProjects} from './mobile-projects.mjs';
 import {renderMobileGetInvolved} from './mobile-get-involved.mjs';
 import {renderMobileAbout} from './mobile-about.mjs';
@@ -159,6 +160,7 @@ const mobileContactAssets = `<link rel="stylesheet" href="mobile-home.css" media
 contactPageHtml=contactPageHtml.replace('<script src="contact-country.js"',mobileContactAssets+'<script src="contact-country.js"');
 contactPageHtml=contactPageHtml.replace('src="contact-country.js"',`src="contact-country.js?v=${createHash('sha256').update(await readFile(new URL('../public/contact-country.js',import.meta.url))).digest('hex').slice(0,16)}"`);
 await writeFile(contactOutput,contactPageHtml.replace(/(<main id="main" tabindex="-1">)[\s\S]*?(<\/main>)/,(_,start,end)=>start+renderContactHero(renderContact(contact),contact)+renderMobileContact()+end));
+await writeStrayProjectPage();
 // Optical divider placement is isolated from the approved desktop header script.
 const dividerVersion=createHash('sha256').update(await readFile(new URL('../public/mobile-header-dividers.js',import.meta.url))).digest('hex').slice(0,16);
 for(const file of publishedPages.filter(file=>file!=='volunteer.html')){
@@ -258,3 +260,7 @@ console.log(`Built all ${outputPages.length} pages from shared layout and offici
  await mkdir(new URL('../public/suggest-an-initiative/',import.meta.url),{recursive:true});
  await writeFile(new URL('../public/suggest-an-initiative/index.html',import.meta.url),html.replace(/\b(href|src|action)="([^"]*)"/g,(all,attr,value)=>/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(value)?all:attr+'="../'+value+'"'));
 }
+
+
+// Version confirmation behavior independently; approved confirmation styling is unchanged.
+{const target=new URL('../public/donation-thank-you.html',import.meta.url);let html=await readFile(target,'utf8');const version=createHash('sha256').update(await readFile(new URL('../public/donation-thank-you.js',import.meta.url))).digest('hex').slice(0,16);html=html.replace(/donation-thank-you\.js(?:\?v=[a-f0-9]+)?/g,'donation-thank-you.js?v='+version);await writeFile(target,html);}

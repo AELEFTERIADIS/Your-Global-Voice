@@ -6,8 +6,9 @@ import { donationRegistry, donationCauses, generalSupportDesignation, approvedCa
 import { createPendingDonation, attachCheckoutReference } from '../worker/donation-ledger.mjs';
 const sql = await readFile(new URL('../worker/migrations/0001_donation_ledger.sql', import.meta.url), 'utf8');
 const permanence = await readFile(new URL('../worker/migrations/0002_permanent_donation_designations.sql', import.meta.url), 'utf8');
+const straySeeds=await readFile(new URL('../worker/migrations/0005_stray_project_designations.sql',import.meta.url),'utf8');
 function setup() {
- const sqlite = new DatabaseSync(':memory:'); sqlite.exec(sql);
+ const sqlite = new DatabaseSync(':memory:'); sqlite.exec(sql); sqlite.exec(straySeeds);
  const db = { prepare: query => ({ bind: (...values) => ({ run: async () => ({ meta: { changes: Number(sqlite.prepare(query).run(...values).changes) } }), first: async () => sqlite.prepare(query).get(...values) || null }) }) };
  return { sqlite, db };
 }
@@ -15,7 +16,7 @@ const input = overrides => ({ designationId:'voices-for-dignity', provider:'stri
 test('registry validates all four causes and existing project against real migration seeds', () => {
  const { sqlite }=setup();try {
  assert.equal(donationRegistry.filter(x=>x.kind==='cause').length,4);
- assert.equal(donationRegistry.filter(x=>x.kind==='project').length,1);
+ assert.equal(donationRegistry.filter(x=>x.kind==='project').length,8);
  assert.deepEqual(resolveDesignation('voices-for-dignity'),{designationId:'voices-for-dignity',kind:'project',causeId:'human-rights-dignity',projectId:'voices-for-dignity'});
  assert.equal(resolveDesignation('general-support').causeId,null);
  assert.throws(()=>resolveDesignation('__proto__'));
@@ -37,7 +38,7 @@ test('D1-compatible ledger persists exact cents, immutable attribution and idemp
  await assert.rejects(createPendingDonation(db,{...body,provider:'paypal'}),/conflicts/);
  assert.throws(()=>sqlite.prepare('UPDATE donations SET amount_cents = 5000 WHERE id = ?').run(record.id));
  }
- assert.equal(sqlite.prepare('SELECT count(*) AS total FROM donations').get().total,6);
+ assert.equal(sqlite.prepare('SELECT count(*) AS total FROM donations').get().total,13);
  for(const amount of [100,12345,1000000])assert.equal((await createPendingDonation(db,input({amountCents:amount}))).amount_cents,amount);
  for(const amount of [99,1000001,1.1,'2500',null])await assert.rejects(createPendingDonation(db,input({amountCents:amount})));
  await assert.rejects(createPendingDonation(db,input({designationId:'unknown'})));
@@ -68,7 +69,7 @@ test('the grouped registry has four directly donatable causes and retains projec
  assert.deepEqual(donationCauses.map(c=>[c.name,c.projects.map(p=>p.id)]),[
   ['Human Rights & Dignity',['voices-for-dignity']],
   ['Humanitarian Assistance and Relief',[]],
-  ['Animal Welfare',[]],
+  ['Animal Welfare',['stray-food-nutrition','stray-clean-water','stray-veterinary-care','stray-spay-neuter','stray-rescue-emergency','stray-shelter-adoption','hope-for-stray-dogs-and-cats']],
   ['Environmental Conservation and Sustainability',[]]
  ]);
  for(const cause of donationCauses) {

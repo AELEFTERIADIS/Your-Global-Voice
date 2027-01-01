@@ -3,8 +3,9 @@ import {donationRegistry} from '../worker/donation-registry.mjs';
 import {createTestCheckout,reconcileTestDonation,captureTestPayPal} from '../worker/donation-test-service.mjs';
 import handler from '../worker/ledger-test.mjs';
 const migration=await readFile(new URL('../worker/migrations/0001_donation_ledger.sql',import.meta.url),'utf8');
+const straySeeds=await readFile(new URL('../worker/migrations/0005_stray_project_designations.sql',import.meta.url),'utf8');
 function fixture(){
- const sql=new DatabaseSync(':memory:');sql.exec(migration);let failBatch=false;
+ const sql=new DatabaseSync(':memory:');sql.exec(migration);sql.exec(straySeeds);let failBatch=false;
  function prepare(query){return {bind(...values){return {query,values,run:async()=>({meta:{changes:Number(sql.prepare(query).run(...values).changes)}}),first:async()=>sql.prepare(query).get(...values)||null};}};}
  const db={prepare,batch:async items=>{sql.exec('BEGIN');try{const results=[];for(const item of items){results.push(await item.run());if(failBatch)throw new Error('Simulated database failure');}sql.exec('COMMIT');return results;}catch(error){sql.exec('ROLLBACK');throw error;}}};
  const env={DONATION_TEST_MODE:'true',DONATION_DB:db,TEST_STRIPE_SECRET_KEY:'sk_test_simulated',TEST_PAYPAL_CLIENT_ID:'sandbox-simulated',TEST_PAYPAL_CLIENT_SECRET:'simulated-secret',DONATION_TEST_ADMIN_TOKEN:'x'.repeat(48)};
@@ -29,7 +30,7 @@ test('every cause/project and general gift retains attribution through both prov
  assert.equal(result.status,'completed');const row=f.sql.prepare('SELECT * FROM donations WHERE id=?').get(checkout.donationId);assert.equal(row.designation_id,entry.id);assert.equal(row.amount_cents,12345);assert.equal(row.currency,'USD');
  if(provider==='stripe')f.paid(true);await reconcileTestDonation(f.env,checkout.donationId,f.send);f.paid(false);
  assert.equal(f.sql.prepare('SELECT count(*) n FROM donation_events WHERE donation_id=?').get(checkout.donationId).n,1);
- }assert.equal(f.sql.prepare("SELECT count(*) n FROM donations WHERE status='completed'").get().n,12);
+ }assert.equal(f.sql.prepare("SELECT count(*) n FROM donations WHERE status='completed'").get().n,26);
  }finally{f.sql.close();}
 });
 test('transaction failure rolls back events and state, and retries recover without duplicate completion',async()=>{

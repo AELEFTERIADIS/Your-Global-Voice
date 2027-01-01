@@ -18,7 +18,7 @@ async function verify(){
    if(waiting&&pendingChecks++<12)setTimeout(verify,5000);return;
   }
   heading.textContent='Thank You for Your Donation';message.textContent='Your donation has been verified. Thank you for supporting a more compassionate world.';
-  for(const [label,value] of [['Purpose',result.purpose],['Project',result.project],['Amount',new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(result.amountCents/100)],['Frequency',result.frequency==='monthly'?'Monthly':'One-time']]){
+  for(const [label,value] of [['Purpose',result.purpose],['Project',result.project],['Support Purpose',result.supportPurpose],['Amount',new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(result.amountCents/100)],['Frequency',result.frequency==='monthly'?'Monthly':'One-time']]){
    if(!value)continue;const row=document.createElement('div'),term=document.createElement('dt'),description=document.createElement('dd');term.textContent=label;description.textContent=value;row.append(term,description);details.append(row);
   }details.hidden=false;
  }catch(error){heading.textContent='Donation Confirmation';message.textContent=error.message;}

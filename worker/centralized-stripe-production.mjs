@@ -16,7 +16,7 @@ export function productionIntent(input){
  if(input.projectId){const p=resolveDesignation(input.projectId);if(p.projectId!==input.projectId||p.causeId!==d.designationId)throw Error('Project/cause conflict.');d=p;}
  return {...d,amountCents:input.amountCents,frequency:input.frequency,requestId:input.requestId.toLowerCase(),...(input.paymentMethod==='ach'?{paymentMethod:'ach'}:{})};
 }
-export function productionMetadata(intent){return {ygv_integration:'centralized-v1',donation_id:intent.requestId,designation_id:intent.designationId,cause_id:intent.causeId||'',project_id:intent.projectId||'',frequency:intent.frequency,amount_cents:String(intent.amountCents),...(intent.paymentMethod==='ach'?{payment_method:'ach'}:{})};}
+export function productionMetadata(intent){return {ygv_integration:'centralized-v1',donation_id:intent.requestId,designation_id:intent.designationId,cause_id:intent.causeId||'',project_id:intent.projectId||'',frequency:intent.frequency,amount_cents:String(intent.amountCents),...(intent.paymentMethod==='ach'?{payment_method:'ach'}:{}),...(intent.rootProjectId?{root_project_id:intent.rootProjectId,support_purpose:intent.supportPurpose}:{})};}
 function metadataIntent(m){if(m?.ygv_integration!=='centralized-v1')return null;const p=productionIntent({provider:'stripe',designationId:m.project_id?m.cause_id:m.designation_id,...(m.project_id?{projectId:m.project_id}:{}),amountCents:Number(m.amount_cents),frequency:m.frequency,paymentMethod:m.payment_method||'card',requestId:m.donation_id});for(const[k,v]of Object.entries(productionMetadata(p)))if((m[k]||'')!==v)throw Error('Payment attribution differs.');return p;}
 export function productionCheckoutParams(intent){
  const name=donationPurposeLabel(intent.designationId,{generalCauseSupport:!intent.projectId});
@@ -153,7 +153,7 @@ export async function productionDonationDurable(request,env,storage,send=fetch){
   const verified=session.status==='complete'&&session.payment_status==='paid';
   if(!verified)return json(200,{paymentVerified:false,status:session.status==='expired'?'expired':'unconfirmed'});
   const label=id=>donationPurposeLabel(id,{generalCauseSupport:!intent.projectId});
-  return json(200,{paymentVerified:true,amountCents:intent.amountCents,currency:'usd',frequency:intent.frequency,purpose:label(intent.causeId||intent.designationId),project:intent.projectId?label(intent.projectId):null});
+  return json(200,{paymentVerified:true,amountCents:intent.amountCents,currency:'usd',frequency:intent.frequency,purpose:label(intent.causeId||intent.designationId),project:intent.projectId?donationRegistry.find(d=>d.id===(intent.rootProjectId||intent.projectId))?.name:null,...(intent.rootProjectId?{supportPurpose:intent.supportPurpose}:{})});
  }
  if(!path.endsWith('/checkout')||env.CENTRALIZED_STRIPE_LIVE_ENABLED!=='true')return json(503,{message:'Checkout disabled.'});
  const intent=productionIntent({provider:'stripe',designationId:data.projectId?data.causeId:data.designationId,...(data.projectId?{projectId:data.projectId}:{}),amountCents:data.amountCents,frequency:data.frequency,paymentMethod:data.paymentMethod||'card',requestId:data.requestId});
@@ -196,7 +196,7 @@ async function productionWebhook(request,env){
   else if(event.type.startsWith('customer.subscription.')){actual=await api(env,'subscriptions/'+id);intent=metadataIntent(actual.metadata);status=actual.status;}
   else{actual=await api(env,(event.type==='charge.refunded'?'charges/':'disputes/')+id);const charge=event.type==='charge.refunded'?actual:await api(env,'charges/'+ref(actual.charge));if(!ref(charge.payment_intent))return json(200,{ignored:true});const pi=await api(env,'payment_intents/'+ref(charge.payment_intent));intent=metadataIntent(pi.metadata);if(!intent)return json(200,{ignored:true});if(charge.currency!=='usd'||charge.amount!==intent.amountCents)throw Error('Charge differs.');status=event.type==='charge.refunded'?'refund_recorded':'dispute_recorded';}
   if(!intent)return json(200,{ignored:true});if(actual.livemode!==true||actual.id!==id)throw Error('Live event object differs.');
-  await object(env,'event:'+event.id).fetch(internal('event',{eventId:event.id,type:event.type,donationId:intent.requestId,designationId:intent.designationId,causeId:intent.causeId,projectId:intent.projectId,amountCents:intent.amountCents,frequency:intent.frequency,status,objectId:id}));
+  await object(env,'event:'+event.id).fetch(internal('event',{eventId:event.id,type:event.type,donationId:intent.requestId,designationId:intent.designationId,causeId:intent.causeId,projectId:intent.projectId,amountCents:intent.amountCents,frequency:intent.frequency,status,objectId:id,...(intent.rootProjectId?{rootProjectId:intent.rootProjectId,supportPurpose:intent.supportPurpose}:{})}));
   if(intent.paymentMethod==='ach'&&bankInitial)await object(env,'request:'+intent.requestId).fetch(internal('payment-state',{status,created:event.created,...(initialInvoiceId?{initialInvoiceId}:{})}));
   await object(env,'webhook-proof').fetch(internal('proof-write',{tag:await proofTag(env),liveEventObserved:true}));return json(200,{received:true});
  }catch{return json(503,{message:'Webhook verification failed. No payment confirmation issued.'});}
