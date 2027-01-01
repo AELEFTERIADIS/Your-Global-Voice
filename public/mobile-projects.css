@@ -9,7 +9,7 @@
  .mobile-projects>.mobile-home-wave{display:block;width:100%;height:3.575vw;margin:0;padding:0}
  .mp-groups+.mobile-home-wave{margin-top:auto}
  .mp-page-title{margin:8px 3.7vw 11px;padding:0;border-bottom:1px solid #d7b56d}
- .mp-page-title h1{margin:0;font:700 clamp(24px,6.5vw,28px)/1.2 Georgia,serif;color:#102b49;text-align:start}
+ .mp-page-title h1{margin:0;font:700 clamp(18.2px,5.04vw,22.4px)/1.2 Georgia,serif;color:#102b49;text-align:start}
  .mp-groups{display:grid;gap:9px;margin:0 3.7vw 20px;padding:0}
  .mp-human-rights-dignity{--mp-color:#7834a6;--mp-background:#f3edf8}
  .mp-humanitarian-assistance{--mp-color:#b91c2c;--mp-background:#fff0ef}
