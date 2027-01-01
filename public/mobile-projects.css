@@ -10,24 +10,23 @@
  .mp-groups+.mobile-home-wave{margin-top:auto}
  .mp-page-title{margin:8px 3.7vw 11px;padding:0;border-bottom:1px solid #d7b56d}
  .mp-page-title h1{margin:0;font:700 clamp(18.2px,5.04vw,22.4px)/1.2 Georgia,serif;color:#102b49;text-align:start}
- .mp-groups{display:grid;gap:9px;margin:0 3.7vw 20px;padding:0}
+ .mp-groups{display:grid;gap:6px;margin:0 3.7vw 20px;padding:0}
  .mp-human-rights-dignity{--mp-color:#7834a6;--mp-background:#f3edf8}
  .mp-humanitarian-assistance{--mp-color:#b91c2c;--mp-background:#fff0ef}
  .mp-animal-welfare{--mp-color:#935321;--mp-background:#f3e7d9}
  .mp-environmental-conservation{--mp-color:#238044;--mp-background:#eef6ec}
  .mp-cause{border:1px solid #102b49;border-radius:10px;overflow:hidden;background:var(--mp-background)}
- .mp-cause-heading{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;min-height:36px;padding:4px 10px;color:var(--mp-color)}
- .mp-icon{display:flex;align-items:center;justify-content:center;width:34px;min-height:28px;padding-inline-end:9px;border-inline-end:1px solid #d7b56d;color:var(--mp-color)}
- .mp-icon svg{display:block;width:24px;height:24px;flex:none}
- .mp-cause h2,.mp-project-title{margin:0;font:700 clamp(16px,4.45vw,19.14px)/1.2 Georgia,serif;text-align:start;word-break:normal;overflow-wrap:normal;hyphens:auto}
+ .mp-cause-heading{display:flex;gap:10px;align-items:center;min-height:40px;padding:2px 11px;color:var(--mp-color)}
+ .mp-icon{display:flex;align-items:center;justify-content:center;width:23px;flex:none;color:var(--mp-color)}
+ .mp-icon svg{display:block;width:23px;height:23px;flex:none}
+ .mp-cause h2,.mp-project-title{display:flex;align-items:center;min-height:29px;margin:0;position:relative;padding-inline-start:12px;flex:1;font:normal 700 1.12em/1.3 Georgia,serif;text-align:start;word-break:normal;overflow-wrap:normal;hyphens:auto}
+ .mp-cause h2::before,.mp-project-title::before{content:"";position:absolute;inset-inline-start:0;top:50%;width:1px;height:29px;transform:translateY(-50%);background:#d7b56d}
  .mp-cause h2{color:var(--mp-color)}
  .mp-project-list{display:grid}
- .mp-project-row{display:grid;grid-template-columns:34px minmax(0,1fr) 17px;gap:10px;align-items:center;min-height:48px;padding:4px 10px;background:#fffdf8;color:#102b49;border-top:1px solid #d7b56d;text-decoration:none}
- .mp-project-row .mp-icon{padding-inline-end:1px;min-height:36px}
- .mp-project-row .mp-icon svg{width:32px;height:28px}
- .mp-chevron{display:block;width:17px;height:20px;color:#102b49}
- .mobile-projects:dir(rtl) .mp-chevron{transform:rotate(180deg)}
- .mp-project-row:focus-visible{outline:2px solid #102b49;outline-offset:-3px}
+ .mp-project-row{display:flex;gap:10px;align-items:center;min-height:40px;padding:2px 11px;background:#fffdf8;color:#102b49;border-top:1px solid #d7b56d;text-decoration:none}
+ .mp-chevron{display:block;width:7px;height:7px;border-right:1.5px solid #102b49;border-bottom:1.5px solid #102b49;transform:rotate(-45deg);margin:0 2px;flex:none}
+ .mobile-projects:dir(rtl) .mp-chevron{transform:rotate(135deg)}
+ .mp-project-row:focus-visible{outline:2px solid #102b49;outline-offset:-4px}
  .mobile-projects .mobile-home-landscape{display:block;width:100%;height:auto}
  .mobile-projects .mobile-home-footer{font-size:1rem;line-height:normal}
  .mobile-projects .mp-copyright{margin:5px 0 0;font:400 3vw/1.3 Georgia,serif;color:#fff;text-align:center}
