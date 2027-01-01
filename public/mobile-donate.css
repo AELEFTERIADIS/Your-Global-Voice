@@ -61,6 +61,10 @@
  .md-purpose-trigger[aria-expanded=false] .md-purpose-text::before,.md-purpose-options button>svg+span:not(.md-purpose-check)::before{content:"";position:absolute;inset-inline-start:0;top:50%;width:1px;height:23px;transform:translateY(-50%);background:#d7b56d}
  .md-purpose-options .md-purpose-cause-toggle,.md-purpose-options .md-purpose-option{column-gap:10px}
  .md-purpose-text.md-project-purpose{white-space:normal;overflow-wrap:normal;hyphens:none}
+ .md-purpose-project-name{display:block;color:#071747;line-height:1.25;overflow-wrap:normal;word-break:normal;hyphens:none}
+ .md-purpose-support-name{display:block;margin-top:1px;font-size:.9em;line-height:1.25;color:var(--purpose-color,#935321);overflow-wrap:normal;word-break:normal;hyphens:none}
+ .md-purpose-project-option{display:block;flex:1;min-width:0}
+ .md-summary.md-project-summary dl>div{grid-template-columns:minmax(0,.75fr) minmax(0,1.5fr)}
  .md-purpose-options{margin-top:1vw;border:1px solid #d7b56d;border-radius:1.4vw;overflow:hidden;background:#fffdf8}
  .md-purpose-options button{display:flex;align-items:center;gap:2vw;width:100%;position:relative;border:0;border-radius:0;margin:0;padding:1.5vw 2.2vw;min-height:8vw;font:400 3.35vw/1.3 Georgia,serif;text-align:left;color:#102b49;background:#fffdf8;cursor:pointer;white-space:normal;word-break:normal;hyphens:none}
  .md-purpose-options button>svg{width:5.2vw;height:5.2vw;flex:none;color:var(--purpose-color,#102b49)}
