@@ -53,3 +53,14 @@ export function resolveDesignation(id) {
   if (!entry) throw new TypeError('Unknown donation designation.');
   return Object.freeze({ designationId: entry.id, kind: entry.kind, causeId: entry.kind === 'cause' ? entry.id : entry.causeId || null, projectId: entry.kind === 'project' ? entry.id : null });
 }
+
+// Display labels for unrestricted cause support; canonical attribution IDs stay permanent.
+export const generalCauseSupportNames=Object.freeze({
+ 'human-rights-dignity':'General Human Rights & Dignity Support',
+ 'humanitarian-assistance':'General Humanitarian Assistance Support',
+ 'animal-welfare':'General Animal Welfare Support',
+ 'environmental-conservation':'General Environmental Protection Support'
+});
+export function donationPurposeLabel(id,{generalCauseSupport=false}={}){
+ return generalCauseSupport&&generalCauseSupportNames[id]|| (id==='support-operations'?'Support Our Operations':donationRegistry.find(d=>d.id===id)?.name);
+}

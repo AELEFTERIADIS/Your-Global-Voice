@@ -1,6 +1,6 @@
 import {paypalUsdCents,subscriptionEvents,ensureMonthlyPayPalPlan,verifyMonthlyPayPalPlan,verifyPayPalSubscription,monthlyApprovalURL,readPayPalSubscriptionPayments,verifiedMonthlyTransaction} from './paypal-subscriptions-native.mjs';
 // Provider-native one-time and monthly centralized PayPal extension. Existing credentials and CONTACT_LIMITS only; OFF by default.
-import {paypalLiveJSON} from './project-paypal.mjs';import {donationRegistry} from './donation-registry.mjs';
+import {paypalLiveJSON} from './project-paypal.mjs';import {donationRegistry,donationPurposeLabel} from './donation-registry.mjs';
 const webhookURL='https://ygvoice-contact.andyelft.workers.dev/api/donations/paypal/webhook',orderEvents=['PAYMENT.CAPTURE.COMPLETED','PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED'];
 const events=[...orderEvents,...subscriptionEvents];
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x),identifier=x=>typeof x==='string'&&/^[A-Z0-9]{10,32}$/.test(x),merchant=x=>typeof x==='string'&&/^[A-Z0-9]{8,32}$/.test(x);
@@ -53,7 +53,7 @@ export async function centralizedPayPalDurable(request,env,storage,send=fetch){
   if(action==='confirmation'){
    if(!saved.signedInitialSale)return json(200,{paymentVerified:false,status:['CANCELLED','EXPIRED','SUSPENDED'].includes(sub.status)?'failed':'processing'});
    const list=await readPayPalSubscriptionPayments(sub,(path,options)=>paypalLiveJSON(env,path,options,send),{atTime:saved.signedInitialSale.time}),paid=list.find(t=>t.id===saved.signedInitialSale.id);if(!verifiedMonthlyTransaction(paid,saved.intent.amountCents))return json(200,{paymentVerified:false,status:'pending'});
-   const name=id=>id==='support-operations'?'Support Our Operations':donationRegistry.find(d=>d.id===id)?.name;return json(200,{paymentVerified:true,amountCents:saved.intent.amountCents,currency:'usd',frequency:'monthly',purpose:name(saved.intent.causeId||saved.intent.designationId),project:saved.intent.projectId?name(saved.intent.projectId):null});
+   const name=id=>donationPurposeLabel(id,{generalCauseSupport:!saved.intent.projectId});return json(200,{paymentVerified:true,amountCents:saved.intent.amountCents,currency:'usd',frequency:'monthly',purpose:name(saved.intent.causeId||saved.intent.designationId),project:saved.intent.projectId?name(saved.intent.projectId):null});
   }
  }
  if(action==='checkout'){
@@ -75,7 +75,7 @@ export async function centralizedPayPalDurable(request,env,storage,send=fetch){
   const unit=checkOrder(order,saved),captures=unit.payments?.captures||[];if(order.status!=='COMPLETED'||captures.length!==1)return json(200,{paymentVerified:false,status:'pending'});
   const capture=checkedCapture(order,saved,await paypalLiveJSON(env,'/v2/payments/captures/'+captures[0].id,{},send));if(capture.status!=='COMPLETED')return json(200,{paymentVerified:false,status:['REFUNDED','REVERSED','DECLINED','FAILED'].includes(capture.status)?'failed':'pending'});
   if(saved.signedCaptureId!==capture.id)return json(200,{paymentVerified:false,status:'processing'});
-  const name=id=>id==='support-operations'?'Support Our Operations':donationRegistry.find(d=>d.id===id)?.name;
+  const name=id=>donationPurposeLabel(id,{generalCauseSupport:!saved.intent.projectId});
   return json(200,{paymentVerified:true,amountCents:saved.intent.amountCents,currency:'usd',frequency:'once',purpose:name(saved.intent.causeId||saved.intent.designationId),project:saved.intent.projectId?name(saved.intent.projectId):null});
  }
  if(action==='webhook'){

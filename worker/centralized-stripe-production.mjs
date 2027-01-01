@@ -2,7 +2,7 @@ import {centralizedPayPalReadiness,centralizedPayPalCheckout,centralizedPayPalCo
 // Existing production Worker/DO extension. No new resources; activation defaults OFF.
 import {readLiveBankPayment} from './stripe-bank-state.mjs';
 import {createHostedStripeSession,checkoutClientHash} from './project-checkout.mjs';
-import {resolveDesignation,donationRegistry} from './donation-registry.mjs';
+import {resolveDesignation,donationRegistry,donationPurposeLabel} from './donation-registry.mjs';
 import {verifyStripeSignature,STRIPE_API_VERSION,STRIPE_TEST_EVENTS,STRIPE_WEBHOOK_API_VERSIONS} from './stripe-verification.mjs';
 export const PRODUCTION_REVISION='centralized-production-payments-v5';
 const effectiveKey=env=>env.CENTRALIZED_STRIPE_SECRET_KEY||env.STRIPE_SECRET_KEY;
@@ -19,7 +19,7 @@ export function productionIntent(input){
 export function productionMetadata(intent){return {ygv_integration:'centralized-v1',donation_id:intent.requestId,designation_id:intent.designationId,cause_id:intent.causeId||'',project_id:intent.projectId||'',frequency:intent.frequency,amount_cents:String(intent.amountCents),...(intent.paymentMethod==='ach'?{payment_method:'ach'}:{})};}
 function metadataIntent(m){if(m?.ygv_integration!=='centralized-v1')return null;const p=productionIntent({provider:'stripe',designationId:m.project_id?m.cause_id:m.designation_id,...(m.project_id?{projectId:m.project_id}:{}),amountCents:Number(m.amount_cents),frequency:m.frequency,paymentMethod:m.payment_method||'card',requestId:m.donation_id});for(const[k,v]of Object.entries(productionMetadata(p)))if((m[k]||'')!==v)throw Error('Payment attribution differs.');return p;}
 export function productionCheckoutParams(intent){
- const name=intent.designationId==='support-operations'?'Support Our Operations':donationRegistry.find(d=>d.id===intent.designationId)?.name;
+ const name=donationPurposeLabel(intent.designationId,{generalCauseSupport:!intent.projectId});
  if(!name)throw Error('Designation is unavailable.');
  const p=new URLSearchParams({mode:intent.frequency==='monthly'?'subscription':'payment','payment_method_types[0]':intent.paymentMethod==='ach'?'us_bank_account':'card','line_items[0][quantity]':'1','line_items[0][price_data][currency]':'usd','line_items[0][price_data][unit_amount]':String(intent.amountCents),'line_items[0][price_data][product_data][name]':'Your Global Voice — '+name,success_url:'https://ygvoice.org/donation-thank-you.html?request_id='+intent.requestId,cancel_url:'https://ygvoice.org/donate.html?checkout=cancelled'});
  if(intent.frequency==='monthly')p.set('line_items[0][price_data][recurring][interval]','month');
@@ -152,7 +152,7 @@ export async function productionDonationDurable(request,env,storage,send=fetch){
   }
   const verified=session.status==='complete'&&session.payment_status==='paid';
   if(!verified)return json(200,{paymentVerified:false,status:session.status==='expired'?'expired':'unconfirmed'});
-  const label=id=>id==='support-operations'?'Support Our Operations':donationRegistry.find(d=>d.id===id)?.name;
+  const label=id=>donationPurposeLabel(id,{generalCauseSupport:!intent.projectId});
   return json(200,{paymentVerified:true,amountCents:intent.amountCents,currency:'usd',frequency:intent.frequency,purpose:label(intent.causeId||intent.designationId),project:intent.projectId?label(intent.projectId):null});
  }
  if(!path.endsWith('/checkout')||env.CENTRALIZED_STRIPE_LIVE_ENABLED!=='true')return json(503,{message:'Checkout disabled.'});
