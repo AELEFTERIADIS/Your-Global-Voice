@@ -26,7 +26,7 @@ test('mobile donation template preserves registered causes, functional controls,
 test('mobile donation assets are explicitly served and installation is guarded by the phone breakpoint',async t=>{
  const server=createPreviewServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
  for(const name of ['mobile-donate.css','mobile-donate.js']){const res=await fetch(`http://127.0.0.1:${server.address().port}/${name}`);assert.equal(res.status,200);assert.match(res.headers.get('content-type'),name.endsWith('css')?/text\/css/:/javascript/);}
- const js=await readFile(new URL('../public/mobile-donate.js',import.meta.url),'utf8');assert.match(js,/if\(!media.matches\)return/);assert.match(js,/max-width:47\.999rem/);
+ const js=await readFile(new URL('../public/mobile-donate.js',import.meta.url),'utf8');assert.match(js,/if\(!media.matches\)\{[\s\S]*?return;\s*\}/);assert.match(js,/max-width:47\.999rem/);
  const css=await readFile(new URL('../public/mobile-donate.css',import.meta.url),'utf8');assert.match(css,/@media\(max-width:47\.999rem\)/);
  assert.doesNotMatch(js,/window\.open|buy\.stripe\.com|paypal\.com\/ncp/);
 });

@@ -2,7 +2,13 @@
  const media=matchMedia('(max-width:47.999rem)'),template=document.querySelector('#mobile-donate-content');
  if(!template)return;
  const onChange=()=>location.reload();if(media.addEventListener)media.addEventListener('change',onChange);else media.addListener(onChange);
- if(!media.matches)return;
+ if(!media.matches){
+  // A phone-only project must never silently become a different desktop gift.
+  const params=new URLSearchParams(location.search),requested=params.get('project')||params.get('designation')||params.get('designationId');
+  const causes=JSON.parse(template.content.querySelector('#md-project-data')?.textContent||'[]');
+  if(causes.some(cause=>cause.projects.some(project=>project.rootProjectId&&project.id===requested)))location.replace(new URL('projects.html#projects-animal-welfare',location.href).href);
+  return;
+ }
  document.body.classList.add('mobile-home-page','mobile-donate-page');
  const purposeArtwork=new Map([...document.querySelector('#donate-desktop-content').content.querySelectorAll('.give-cause')].map(el=>[el.querySelector('input').value,el.querySelector('svg').cloneNode(true)]));
  document.querySelector('#main').replaceChildren(template.content.cloneNode(true));

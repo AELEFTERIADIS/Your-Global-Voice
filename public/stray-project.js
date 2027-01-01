@@ -1,4 +1,11 @@
-(()=>{const root=document.querySelector('.stray-project');if(!root)return;const donate=root.querySelector('.stray-donate');root.addEventListener('change',event=>{if(!event.target.matches('[name="stray-purpose"]'))return;const target=new URL('donate.html',location.href);target.searchParams.set('cause','animal-welfare');target.searchParams.set('project',event.target.value);target.hash='donation-payment';donate.href=target.href;});
+(()=>{
+ const phone=matchMedia('(max-width:47.999rem)');
+ if(!phone.matches){location.replace(new URL('projects.html#projects-animal-welfare',location.href).href);return;}
+ phone.addEventListener?.('change',()=>location.reload());
+ const template=document.querySelector('#stray-project-content');
+ if(template)document.querySelector('#main').replaceChildren(template.content.cloneNode(true));
+ document.body.classList.add('stray-project-page');
+ const root=document.querySelector('.stray-project');if(!root)return;const donate=root.querySelector('.stray-donate');root.addEventListener('change',event=>{if(!event.target.matches('[name="stray-purpose"]'))return;const target=new URL('donate.html',location.href);target.searchParams.set('cause','animal-welfare');target.searchParams.set('project',event.target.value);target.hash='donation-payment';donate.href=target.href;});
  // Reuse the approved About Us discretionary-hyphenation behavior, scoped to prose.
  // Soft hyphens are displayed only at a line ending, never as permanent word changes.
  const englishBreaks={"communities":[3,5,7],"information":[5,7],"protection":[3,6],"support":[3],"vulnerable":[3,6,7],"welfare":[3],"countless":[5],"struggle":[5],"survive":[3],"disease":[3],"abandonment":[4,7],"painful":[4],"reality":[4],"initiative":[3,6],"awareness":[5],"shelters":[4],"providing":[3,6],"veterinary":[3,6],"themselves":[4],"without":[4],"suffering":[3,6],"project":[4]};
