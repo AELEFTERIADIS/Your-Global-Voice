@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 
 // Explicit public routes prevent exposing source files, secrets, or arbitrary paths.
 const routes = new Map([
+ ['/mobile-causes.css',['../public/mobile-causes.css','text/css; charset=utf-8']],
+ ['/mobile-causes.js',['../public/mobile-causes.js','text/javascript; charset=utf-8']],
  ['/stray-project.css',['../public/stray-project.css','text/css; charset=utf-8']],
  ['/stray-project.js',['../public/stray-project.js','text/javascript; charset=utf-8']],
  ['/hope-stray-dogs-cats.webp',['../public/hope-stray-dogs-cats.webp','image/webp']],

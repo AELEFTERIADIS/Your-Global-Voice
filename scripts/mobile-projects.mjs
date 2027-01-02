@@ -11,7 +11,7 @@ export const mobileProjectDirectory=Object.freeze([
  {id:'environmental-conservation',generalSupport:'Environmental Protection – General Support',title:'Environmental Protection',color:'#238044',background:'#eef6ec',projects:[]}
 ]);
 const silhouette='<svg viewBox="0 0 104 64" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 55c4 2 8 2 11 0l6-19 3-12-5-9c-3-7 1-10 7-9l6 5 13 4 1 4c-4 4-10 4-16 1l1 12 9 13h8v5H40l-8-9-3 15h11v5H18C7 61 3 55 4 47c0 5 1 7 3 8Z"/><path d="m70 8-3-7 12 8L91 2l-2 19 8 9-10 6 2 18 10 6H68c-13 0-20-5-20-14-1-4 2-7 4-7-2 8 2 13 12 14l2-19 7-10Z"/></svg>';
-function causeIcons(){
+export function causeIcons(){
  const source=renderDonateReference(),icons=new Map();
  for(const match of source.matchAll(/<label class="give-cause">([\s\S]*?)<\/label>/g)){
   const id=match[1].match(/value="([^"]+)"/)?.[1],svg=match[1].match(/<svg\b[\s\S]*?<\/svg>/)?.[0];if(id&&svg)icons.set(id,svg);
