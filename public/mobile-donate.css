@@ -116,3 +116,5 @@
  .md-purpose-options .md-purpose-cause-toggle::after{right:14.5px;width:7px;height:7px}
  .md-purpose-options .md-purpose-option>span:first-of-type{flex:1;min-width:0}
 }
+
+@media(max-width:47.999rem){.md-purpose-options>.md-purpose-option+.md-purpose-option{border-top:1px solid #d7b56d}}

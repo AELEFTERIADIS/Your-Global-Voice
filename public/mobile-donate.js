@@ -60,6 +60,7 @@
  function choose(causeId,projectId){purpose.value=causeId;selectPurpose(projectId);purpose.dispatchEvent(new Event('change',{bubbles:true}));if(projectId){project.value=projectId;project.dispatchEvent(new Event('change',{bubbles:true}));}closeMenu(true);}
  function finalOption(parent,label,causeId,projectId,withIcon=false){const button=document.createElement('button');button.type='button';button.className='md-purpose-option';button.setAttribute('role','radio');if(withIcon)decorate(button,causeId);const text=document.createElement('span');text.textContent=label;const check=document.createElement('span');check.className='md-purpose-check';check.textContent='';check.setAttribute('aria-hidden','true');button.append(text,check);button.addEventListener('click',()=>choose(causeId,projectId));parent.append(button);finalButtons.push({button,check,causeId,projectId});}
  finalOption(options,'Our Overall Mission','general-support',undefined,true);
+ finalOption(options,'Support Our Operations','support-operations',undefined,true);
  for(const cause of data){const group=document.createElement('div');group.className='md-purpose-cause';group.style.setProperty('--purpose-color',colors[cause.id][0]);group.style.setProperty('--purpose-background',cause.id==='animal-welfare'?'#f3e7d9':colors[cause.id][1]);const button=document.createElement('button');button.type='button';button.className='md-purpose-cause-toggle';decorate(button,cause.id);const label=document.createElement('span');label.textContent=cause.name;button.append(label);button.setAttribute('aria-expanded','false');const children=document.createElement('div');children.id='md-options-'+cause.id;children.className='md-purpose-children';children.hidden=true;button.setAttribute('aria-controls',children.id);button.addEventListener('click',()=>{const open=children.hidden;for(const item of causeGroups){item.children.hidden=true;item.button.setAttribute('aria-expanded','false');}children.hidden=!open;button.setAttribute('aria-expanded',String(open));});group.append(button,children);options.append(group);causeGroups.push({id:cause.id,button,children});finalOption(children,generalNames[cause.id],cause.id,cause.id);const renderedProjects=new Set();
   for(const item of cause.projects){
    if(!item.rootProjectId){if(!projectLink(children,item.id))finalOption(children,item.name,cause.id,item.id);continue;}
@@ -67,7 +68,6 @@
    const registered=cause.projects.find(p=>p.id===item.rootProjectId);if(!registered)continue;
    projectLink(children,registered.id);
   }}
- finalOption(options,'Support Our Operations','support-operations',undefined,true);
  function syncPurposeMenu(){
   const expanded=!options.hidden,details=projectSelection();
   triggerText.classList.toggle('md-project-purpose',!!details&&!expanded);
@@ -87,12 +87,16 @@
   root.querySelector('.md-custom').hidden=selected!=='custom';custom.disabled=selected!=='custom';
   const amount=Number(selected==='custom'?custom.value:selected),valid=selected!=='custom'||(custom.value&&custom.checkValidity());
   syncPurposeMenu();
-  const details=projectSelection(),summaryProject=root.querySelector('#md-summary-project');
-  summary.classList.toggle('md-project-summary',!!details);projectCauseRow.hidden=!details;projectNameRow.hidden=!details;
+  const details=projectSelection(),summaryProject=root.querySelector('#md-summary-project'),generalCause=!details&&project.value===purpose.value?data.find(cause=>cause.id===purpose.value):null;
+  summary.classList.toggle('md-project-summary',!!details);projectCauseRow.hidden=!(details||generalCause);projectNameRow.hidden=!details;
   if(details){
    projectCauseRow.querySelector('dd').textContent=details.cause.name;
    projectNameRow.querySelector('dd').textContent=details.project.name;
    root.querySelector('#md-summary-purpose').textContent=details.selection.supportPurpose;
+   summaryProject.hidden=true;summaryProject.textContent='';
+  }else if(generalCause){
+   projectCauseRow.querySelector('dd').textContent=generalCause.name;
+   root.querySelector('#md-summary-purpose').textContent='General Support';
    summaryProject.hidden=true;summaryProject.textContent='';
   }else{
    root.querySelector('#md-summary-purpose').textContent=project.value===purpose.value?project.selectedOptions[0].textContent:purpose.selectedOptions[0].textContent;
