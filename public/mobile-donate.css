@@ -108,3 +108,11 @@
  .md-project-link:dir(rtl) .mp-chevron{transform:rotate(135deg)}
  .md-project-link:focus-visible{outline:2px solid #102b49;outline-offset:-3px}
 }
+
+@media(max-width:47.999rem){
+ .md-purpose-options [role=radio]{padding-inline-end:11px}
+ .md-purpose-options .md-purpose-check{display:block;position:relative;width:14px;height:14px;border:1.5px solid #102b49;border-radius:50%;margin-inline-start:auto;flex:none;box-sizing:border-box}
+ .md-purpose-options [aria-checked=true]>.md-purpose-check::after{content:"";position:absolute;inset:2px;border-radius:50%;background:#102b49}
+ .md-purpose-options .md-purpose-cause-toggle::after{right:14.5px;width:7px;height:7px}
+ .md-purpose-options .md-purpose-option>span:first-of-type{flex:1;min-width:0}
+}
