@@ -88,3 +88,23 @@
  .mobile-donate .md-other .give-alternative .give-other-action{grid-column:2;grid-row:3;justify-self:start;align-self:end;display:inline-flex;align-items:center;justify-content:center;width:auto;max-width:100%;min-height:32px;margin:0;padding:1.4vw 2vw;border:1px solid #102b49;border-radius:1.5vw;background:#edf1f5;box-shadow:none;font:700 3.2vw/1.2 Georgia,serif;color:#102b49;text-align:center;text-decoration:none;white-space:normal}
  .mobile-donate .md-other .give-alternative .give-other-action:hover{background:#edf1f5}
 }
+
+/* Expanded mobile purposes reuse the approved Our Projects row proportions. */
+@media(max-width:47.999rem){
+ .md-purpose-options{font:400 clamp(14px,3.76vw,16.25px)/1.4 Georgia,serif}
+ .md-purpose-options .md-purpose-cause{background:var(--purpose-background);border-top:1px solid #d7b56d;border-bottom:0}
+ .md-purpose-options .md-purpose-cause-toggle{gap:10px;min-height:40px;padding:2px 30px 2px 11px;background:inherit;font:normal 700 1.12em/1.3 Georgia,serif}
+ .md-purpose-options .md-purpose-cause-toggle>svg{width:23px;height:23px}
+ .md-purpose-options .md-purpose-cause-toggle>span{display:flex;align-items:center;min-height:29px;padding-inline-start:12px}
+ .mobile-donate .md-purpose-options .md-purpose-cause-toggle>svg+span::before{height:29px}
+ .md-purpose-options .md-purpose-children>.md-purpose-option{min-height:40px;padding:2px 11px;border-top:1px solid #d7b56d;background:#fffdf8;font:400 .9em/1.3 Georgia,serif;color:#102b49}
+ .md-purpose-options .md-purpose-cause+ .md-purpose-option{border-top:1px solid #d7b56d}
+ .md-purpose-options .md-purpose-children .md-project-link{display:flex;gap:10px;align-items:center;min-height:40px;padding:2px 11px;background:#fffdf8;color:#102b49;border-top:1px solid #d7b56d;text-decoration:none;font:inherit}
+ .md-project-link .mp-icon{display:flex;align-items:center;justify-content:center;width:23px;flex:none;color:var(--purpose-color)}
+ .md-project-link .mp-icon svg{display:block;width:23px;height:23px}
+ .md-project-link .mp-project-title{display:flex;align-items:center;min-height:29px;position:relative;padding-inline-start:12px;flex:1;font:normal 700 1.12em/1.3 Georgia,serif;color:#102b49;hyphens:auto}
+ .md-project-link .mp-project-title::before{content:"";position:absolute;inset-inline-start:0;top:50%;width:1px;height:29px;transform:translateY(-50%);background:#d7b56d}
+ .md-project-link .mp-chevron{width:7px;height:7px;border-right:1.5px solid #102b49;border-bottom:1.5px solid #102b49;transform:rotate(-45deg);margin:0 2px;flex:none}
+ .md-project-link:dir(rtl) .mp-chevron{transform:rotate(135deg)}
+ .md-project-link:focus-visible{outline:2px solid #102b49;outline-offset:-3px}
+}
