@@ -51,9 +51,12 @@
   if(support.textContent!==details.selection.supportPurpose)support.textContent=details.selection.supportPurpose;
   container.style.setProperty('--purpose-color',colors[details.cause.id][0]);
  }
+ const supportAreas=JSON.parse(root.querySelector('#md-animal-support-data').textContent),requestedSupportArea=supportAreas.find(area=>area.id===new URLSearchParams(location.search).get('supportArea'));
+ function selectedSupportArea(){return purpose.value==='animal-welfare'&&project.value===purpose.value?requestedSupportArea:null;}
  const summary=root.querySelector('.md-summary'),purposeRow=root.querySelector('#md-summary-purpose').closest('.md-summary-row');
  function projectSummaryRow(label,id){const row=document.createElement('div'),term=document.createElement('dt'),value=document.createElement('dd');row.className='md-summary-row';row.hidden=true;term.textContent=label;value.id=id;row.append(term,value);purposeRow.before(row);return row;}
  const projectCauseRow=projectSummaryRow('Cause','md-summary-project-cause'),projectNameRow=projectSummaryRow('Project','md-summary-project-name');
+
 
  function decorate(button,id){const color=colors[id];button.style.setProperty('--purpose-color',color[0]);button.style.setProperty('--purpose-background',color[1]);const art=purposeArtwork.get(id)?.cloneNode(true)||oldPurpose.querySelector('svg').cloneNode(true);button.append(art);}
  function closeMenu(focus=false){options.hidden=true;trigger.setAttribute('aria-expanded','false');syncPurposeMenu();if(focus)trigger.focus();}
@@ -69,7 +72,7 @@
    projectLink(children,registered.id);
   }}
  function syncPurposeMenu(){
-  const expanded=!options.hidden,details=projectSelection();
+  const expanded=!options.hidden,area=selectedSupportArea(),details=projectSelection()||(area?{cause:{id:purpose.value},project:{name:generalNames[purpose.value]},selection:{supportPurpose:area.name}}:null);
   triggerText.classList.toggle('md-project-purpose',!!details&&!expanded);
   if(details&&!expanded)showProjectLines(triggerText,details);
   else{const name=expanded?'Choose a Purpose':project.value?project.selectedOptions[0]?.textContent:purpose.selectedOptions[0].textContent;if(triggerText.textContent!==name)triggerText.textContent=name;}
@@ -88,7 +91,9 @@
   const amount=Number(selected==='custom'?custom.value:selected),valid=selected!=='custom'||(custom.value&&custom.checkValidity());
   syncPurposeMenu();
   const details=projectSelection(),summaryProject=root.querySelector('#md-summary-project'),generalCause=!details&&project.value===purpose.value?data.find(cause=>cause.id===purpose.value):null;
-  summary.classList.toggle('md-project-summary',!!details);projectCauseRow.hidden=!(details||generalCause);projectNameRow.hidden=!details;
+  const supportArea=selectedSupportArea();
+  summary.classList.toggle('md-area-summary',!!supportArea);
+  summary.classList.toggle('md-project-summary',!!(details||supportArea));projectCauseRow.hidden=!(details||generalCause);projectNameRow.hidden=!(details||supportArea);
   if(details){
    projectCauseRow.querySelector('dd').textContent=details.cause.name;
    projectNameRow.querySelector('dd').textContent=details.project.name;
@@ -96,7 +101,8 @@
    summaryProject.hidden=true;summaryProject.textContent='';
   }else if(generalCause){
    projectCauseRow.querySelector('dd').textContent=generalCause.name;
-   root.querySelector('#md-summary-purpose').textContent='General Support';
+   projectNameRow.querySelector('dd').textContent=supportArea?'General Support':'';
+   root.querySelector('#md-summary-purpose').textContent=supportArea?supportArea.name:'General Support';
    summaryProject.hidden=true;summaryProject.textContent='';
   }else{
    root.querySelector('#md-summary-purpose').textContent=project.value===purpose.value?project.selectedOptions[0].textContent:purpose.selectedOptions[0].textContent;

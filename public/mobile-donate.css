@@ -118,3 +118,5 @@
 }
 
 @media(max-width:47.999rem){.md-purpose-options>.md-purpose-option+.md-purpose-option{border-top:1px solid #d7b56d}}
+
+@media(max-width:47.999rem){.md-summary.md-area-summary :is(#md-summary-project-cause,#md-summary-project-name,#md-summary-purpose){white-space:normal;overflow:visible;text-overflow:clip;max-height:none;word-break:normal;overflow-wrap:break-word;-webkit-line-clamp:unset}}
