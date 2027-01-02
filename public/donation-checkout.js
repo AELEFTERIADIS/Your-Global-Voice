@@ -13,7 +13,7 @@ function selection(button){
  else if(element.classList.contains('give-central')){purposeId=element.querySelector('[name="give-cause"]:checked').value;const project=element.querySelector('#give-project');if(!project.closest('.give-project-choice').hidden)projectId=project.value;}
  else {const group=document.querySelector('#donation-cause-field');if(group&&!group.hidden)purposeId=group.querySelector('select').value;}
  const amount=element.querySelector('[name="giving-amount"]:checked')?.value,frequency=element.querySelector('[name="giving-frequency"]:checked')?.value||'once';
- const method=actionMethod(button);return {purposeId,projectId,amountUSD:amount==='custom'?element.querySelector('#giving-custom').value:amount,frequency,method};
+ const method=actionMethod(button),area=new URL(location.href).searchParams.get('supportArea'),supportAreaId=element.classList.contains('mobile-donate')&&purposeId==='animal-welfare'&&(!projectId||projectId===purposeId)&&area?area:undefined;return {purposeId,projectId,...(supportAreaId?{supportAreaId}:{}),amountUSD:amount==='custom'?element.querySelector('#giving-custom').value:amount,frequency,method};
 }
 function supported(button){try{const s=selection(button);return status.available&&status.mode===expectedMode&&status.methods[s.method]?.includes(s.frequency);}catch{return false;}}
 function refresh(){

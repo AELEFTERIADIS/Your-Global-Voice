@@ -1,0 +1,11 @@
+@media(max-width:47.999rem){
+ .animal-general .stray-photo{aspect-ratio:905/532;height:auto;object-fit:fill}
+ .animal-general .animal-general-prose{font:400 15px/1.35 Georgia,serif;color:#292929;text-align:justify;text-align-last:start;text-indent:16px;-webkit-hyphens:auto;hyphens:auto;text-wrap:pretty;word-spacing:normal}
+ .animal-general .stray-more-copy p:last-child{font-style:normal;font-weight:400;text-align:justify;text-align-last:start;text-indent:12px}
+ .animal-general .stray-purposes label{font-size:clamp(11.5px,3.05vw,13px)}
+ .animal-general .stray-purposes label>span:lang(en){white-space:nowrap;hyphens:none}
+ .animal-general .stray-purposes label>svg{color:var(--area-color,#935321)}
+ .animal-general .stray-purposes .stray-most-needed>span{font-size:115%}
+}
+
+@media(max-width:47.999rem){.animal-general .animal-general-prose,.animal-general .stray-more-copy p{text-justify:inter-word;word-spacing:normal;overflow-wrap:normal;text-wrap:wrap;hyphenate-limit-chars:6 2 3;-webkit-hyphenate-limit-before:2;-webkit-hyphenate-limit-after:3;-webkit-hyphenate-limit-lines:2}}

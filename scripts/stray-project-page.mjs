@@ -17,3 +17,5 @@ export async function writeStrayProjectPage(){
  html=html.replace('</head>',`<link rel="canonical" href="https://ygvoice.org/${strayProjectId}.html"><link rel="stylesheet" href="stray-project.css?v=${await hash('stray-project.css')}"><script src="stray-project.js?v=${await hash('stray-project.js')}" defer></script></head>`);
  await writeFile(new URL('../public/'+strayProjectId+'.html',import.meta.url),html);
 }
+
+export {icon as projectIcon};

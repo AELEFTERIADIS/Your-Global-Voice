@@ -1,3 +1,4 @@
+import {writeAnimalGeneralSupportPage} from './animal-general-support-page.mjs';
 import {renderMobileCauses} from './mobile-causes.mjs';
 import {renderMobileMission} from './mobile-mission.mjs';
 import {writeStrayProjectPage} from './stray-project-page.mjs';
@@ -166,6 +167,7 @@ contactPageHtml=contactPageHtml.replace('<script src="contact-country.js"',mobil
 contactPageHtml=contactPageHtml.replace('src="contact-country.js"',`src="contact-country.js?v=${createHash('sha256').update(await readFile(new URL('../public/contact-country.js',import.meta.url))).digest('hex').slice(0,16)}"`);
 await writeFile(contactOutput,contactPageHtml.replace(/(<main id="main" tabindex="-1">)[\s\S]*?(<\/main>)/,(_,start,end)=>start+renderContactHero(renderContact(contact),contact)+renderMobileContact()+end));
 await writeStrayProjectPage();
+await writeAnimalGeneralSupportPage();
 // Optical divider placement is isolated from the approved desktop header script.
 const dividerVersion=createHash('sha256').update(await readFile(new URL('../public/mobile-header-dividers.js',import.meta.url))).digest('hex').slice(0,16);
 for(const file of publishedPages.filter(file=>file!=='volunteer.html')){
